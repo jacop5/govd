@@ -58,7 +58,7 @@ func GetDefaultConfig() *EnvConfig {
 
 		MaxDuration: time.Hour,
 		MaxFileSize: 1000 * 1024 * 1024, // 1GB
-		RepoURL:     "https://github.com/govdbot/govd",
+		RepoURL:     "https://github.com/jacop5/govd",
 		LogLevel:    zap.InfoLevel,
 		Caching:     true,
 

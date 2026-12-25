@@ -1,5 +1,9 @@
 # contributing
-contributions to govd are welcome, but to ensure a smooth collaboration, please follow these guidelines:
+
+> [!NOTE]
+> this is the `jacop5/govd` fork. please open issues and pull requests here; the upstream maintainers did not agree to maintain this fork for us.
+
+contributions to this fork are welcome, but to ensure a smooth collaboration, please follow these guidelines:
 * fork the repository and create a new branch for your feature or bugfix.
 * write clear, concise commit messages that describe your changes.
 * ensure your code follows the existing coding style and conventions.

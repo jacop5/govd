@@ -1,26 +1,33 @@
 <h1 align="center">govd</h1>
 <p align="center">
-  <a href="https://t.me/govd_bot">
+  <a href="https://github.com/jacop5/govd">
     <img alt="govd" title="govd" src="https://i.imgur.com/Vx8Psjn.png" width="450">
   </a>
 </p>
 
 <p align="center">
-  extremely lightweight downloader, inside a telegram bot.
+  extremely lightweight downloader, inside a telegram bot.<br>
+  <strong>this fork is actually maintained, and the extractors listed below actually work.</strong>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/govdbot/govd?style=flat-square" alt="license"></a>
-  <a href="https://github.com/govdbot/govd/stargazers"><img src="https://img.shields.io/github/stars/govdbot/govd?style=flat-square" alt="stars"></a>
-  <a href="https://github.com/govdbot/govd/forks"><img src="https://img.shields.io/github/forks/govdbot/govd?style=flat-square" alt="forks"></a>
-  <img src="https://img.shields.io/badge/docker-ready-blue?style=flat-square" alt="docker">
-  <a href="https://t.me/govd_bot"><img src="https://img.shields.io/badge/telegram-@govd__bot-2CA5E0?style=flat-square&logo=telegram" alt="telegram"></a>
-  <a href="https://tgbotmau.quoi.dev/?bot=govd_bot" target="_blank"><img alt="@govd_bot MAU" title="@govd_bot MAU" src="https://tgbotmau.quoi.dev/api/bot/govd_bot/mau/badge?style=flat-square"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jacop5/govd?style=flat-square" alt="license"></a>
+  <a href="https://github.com/jacop5/govd/stargazers"><img src="https://img.shields.io/github/stars/jacop5/govd?style=flat-square" alt="stars"></a>
+  <a href="https://github.com/jacop5/govd/forks"><img src="https://img.shields.io/github/forks/jacop5/govd?style=flat-square" alt="forks"></a>
+  <a href="https://github.com/jacop5/govd/commits/main"><img src="https://img.shields.io/github/last-commit/jacop5/govd/main?style=flat-square" alt="last commit"></a>
+  <img src="https://img.shields.io/badge/status-actually%20maintained-brightgreen?style=flat-square" alt="actually maintained">
+  <img src="https://img.shields.io/badge/tested-with%20real%20downloads-blue?style=flat-square" alt="tested with real downloads">
 </p>
+
+## yes, this is a fork
+
+this is [jacop5/govd](https://github.com/jacop5/govd), a fork of [govdbot/govd](https://github.com/govdbot/govd). it is **actually maintained**: the commits are right there, timestamped and everything.
+
+"actually works" means the platforms below have been tested with real public posts and real media downloads. it does **not** mean every extractor is magic, websites will never change, or unsupported features have become supported through the power of README text.
 
 ## features
 
-* vast number of extractors supported
+* plenty of extractors, including several verified outside the fever dream of a unit test
 * extremely lightweight
     * minimal memory usage (~80MB)
     * minimal disk usage (~150MB)
@@ -31,10 +38,23 @@
 * available in private chats, groups and inline mode
 * translation ready (i18n)
 
+## tested extractors
+
+these are the extraction paths verified in this fork, rather than merely hoped for:
+
+| platform | verified behavior | caveats |
+| --- | --- | --- |
+| instagram | logged-out posts/reels and `/share/` links | stories are intentionally unsupported |
+| tiktok | video extraction and short links | optional `TIKTOK_SESSIONID` for cases that require authentication |
+| reddit | videos, galleries, GIFs, `redd.it` and `/s/` links | |
+| twitter/x | logged-out extraction through fxtwitter | optional official API cookies take precedence when configured |
+| threads | photos, videos, carousels, `.com`/`.net` posts and `/t/` short links | no account required |
+
+other extractors remain available; this table is a tested list, not an invitation to assume every website on earth is fixed forever.
+
 ## getting started
 
-everything you need to get started with the project can be found in the [wiki](https://github.com/govdbot/govd/wiki).
-
+general setup is covered by the [upstream wiki](https://github.com/govdbot/govd/wiki). for this fork, use the included [`.env.example`](.env.example) and [`private/config-example.yaml`](private/config-example.yaml); upstream documentation may describe behavior this fork has since fixed or changed.
 
 ## migrating from v1
 
@@ -42,8 +62,8 @@ if you are migrating from govd v1 to v2, refer to the [migration tool](https://g
 
 ## community
 
-- [official bot](https://t.me/govd_bot)
-- [support chat](https://t.me/govdsupport)
+- [this fork's issue tracker](https://github.com/jacop5/govd/issues) — for bugs in this fork
+- [upstream project](https://github.com/govdbot/govd) — for the original project, not this fork's support queue
 
 ## license
 
