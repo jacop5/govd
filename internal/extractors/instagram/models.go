@@ -1,12 +1,66 @@
 package instagram
 
-type GraphQLResponse struct {
-	Data   *GraphQLData `json:"data"`
-	Status string       `json:"status"`
+// PolarisResponse is the response of the logged-out post query
+// (PolarisLoggedOutDesktopWWWPostRootContentQuery) on /api/graphql.
+type PolarisResponse struct {
+	Data *PolarisData `json:"data"`
 }
 
-type GraphQLData struct {
-	ShortcodeMedia *Media `json:"xdt_shortcode_media"`
+type PolarisData struct {
+	Media *PolarisMedia `json:"xig_polaris_media"`
+}
+
+type PolarisMedia struct {
+	Typename     string               `json:"__typename"`
+	Pk           string               `json:"pk"`
+	Code         string               `json:"code"`
+	Info         *PolarisMediaInfo    `json:"if_not_gated_logged_out"`
+	GatingRuling *PolarisGatingRuling `json:"gating_ruling"`
+}
+
+type PolarisGatingRuling struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
+// PolarisMediaInfo describes a single media item (post, reel or carousel
+// entry). MediaType is 1 for images, 2 for videos and 8 for carousels.
+type PolarisMediaInfo struct {
+	Typename       string                 `json:"__typename"`
+	Pk             string                 `json:"pk"`
+	Code           string                 `json:"code"`
+	MediaType      int                    `json:"media_type"`
+	Caption        *PolarisCaption        `json:"caption"`
+	User           *PolarisUser           `json:"user"`
+	TakenAt        int64                  `json:"taken_at"`
+	OriginalWidth  int32                  `json:"original_width"`
+	OriginalHeight int32                  `json:"original_height"`
+	DisplayURI     string                 `json:"display_uri"`
+	ImageVersions  *PolarisImageVersions  `json:"image_versions2"`
+	VideoVersions  []*PolarisVideoVersion `json:"video_versions"`
+	HasAudio       *bool                  `json:"has_audio"`
+	CarouselMedia  []*PolarisMediaInfo    `json:"carousel_media"`
+}
+
+type PolarisCaption struct {
+	Text string `json:"text"`
+}
+
+type PolarisUser struct {
+	Username string `json:"username"`
+}
+
+type PolarisImageVersions struct {
+	Candidates []*PolarisImageCandidate `json:"candidates"`
+}
+
+type PolarisImageCandidate struct {
+	URL string `json:"url"`
+}
+
+type PolarisVideoVersion struct {
+	Type int    `json:"type"`
+	URL  string `json:"url"`
 }
 
 type ContextJSON struct {

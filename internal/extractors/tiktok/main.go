@@ -20,7 +20,7 @@ var VMExtractor = &models.Extractor{
 	Redirect:   true,
 
 	GetFunc: func(ctx *models.ExtractorContext) (*models.ExtractorResponse, error) {
-		redirectURL, err := ctx.FetchLocation(ctx.ContentURL, nil)
+		redirectURL, err := ctx.FetchLocation(ctx.ContentURL, withSessionCookie(nil))
 		if err != nil {
 			return nil, err
 		}

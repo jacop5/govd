@@ -77,20 +77,128 @@ var ShareURLExtractor = &models.Extractor{
 	Redirect: true,
 
 	GetFunc: func(ctx *models.ExtractorContext) (*models.ExtractorResponse, error) {
-		redirectURL, err := ctx.FetchLocation(ctx.ContentURL, nil)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get url location: %w", err)
+		// Instagram only issues the 302 redirect to the canonical post URL
+		// for crawler user agents; browser UAs get the app shell HTML instead
+		// (which does not contain the target URL). Try a few crawler UAs and
+		// keep the first that resolves to a canonical post URL.
+		var lastErr error
+		for _, ua := range shareRedirectUAs {
+			redirectURL, err := ctx.FetchLocation(ctx.ContentURL, &networking.RequestParams{
+				Headers: map[string]string{"User-Agent": ua},
+			})
+			if err != nil {
+				lastErr = err
+				continue
+			}
+			if canonicalPostPattern.MatchString(redirectURL) {
+				return &models.ExtractorResponse{URL: redirectURL}, nil
+			}
 		}
-		return &models.ExtractorResponse{URL: redirectURL}, nil
+		if lastErr != nil {
+			return nil, fmt.Errorf("failed to get url location: %w", lastErr)
+		}
+		return nil, fmt.Errorf("share url did not redirect to a post")
 	},
 }
 
+// shareRedirectUAs are crawler user agents that make Instagram answer share
+// links with a 302 redirect to the canonical post URL.
+var shareRedirectUAs = []string{
+	"facebookexternalhit/1.1",
+	"WhatsApp/2.0",
+	"Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)",
+	"Discordbot/2.0; +https://discordapp.com",
+}
+
+var canonicalPostPattern = regexp.MustCompile(`https?:\/\/(www\.)?instagram\.com\/(reels?|p|tv)\/[a-zA-Z0-9_-]+`)
+
 func GetGQLMedia(ctx *models.ExtractorContext) (*models.Media, error) {
-	graphData, err := GetGQLData(ctx)
+	polarisMedia, err := GetPolarisData(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get graph data: %w", err)
 	}
-	return ParseGQLMedia(ctx, graphData.ShortcodeMedia)
+	if polarisMedia.Info == nil {
+		if polarisMedia.GatingRuling != nil && polarisMedia.GatingRuling.Title != "" {
+			return nil, fmt.Errorf("%s: %s", polarisMedia.GatingRuling.Title, polarisMedia.GatingRuling.Description)
+		}
+		return nil, util.ErrUnavailable
+	}
+	return ParsePolarisMedia(ctx, polarisMedia.Info)
+}
+
+// ParsePolarisMedia converts a logged-out polaris media info into govd media.
+func ParsePolarisMedia(ctx *models.ExtractorContext, info *PolarisMediaInfo) (*models.Media, error) {
+	media := ctx.NewMedia()
+	if info.Caption != nil {
+		media.SetCaption(info.Caption.Text)
+	}
+
+	if info.MediaType == 8 && len(info.CarouselMedia) > 0 {
+		for _, child := range info.CarouselMedia {
+			if err := addPolarisItem(media, child); err != nil {
+				return nil, err
+			}
+		}
+	} else if err := addPolarisItem(media, info); err != nil {
+		return nil, err
+	}
+
+	if len(media.Items) == 0 {
+		return nil, fmt.Errorf("no media found")
+	}
+	return media, nil
+}
+
+func addPolarisItem(media *models.Media, info *PolarisMediaInfo) error {
+	item := media.NewItem()
+	if info.MediaType == 2 && len(info.VideoVersions) > 0 {
+		// video versions carry no dimensions; the highest type is the
+		// best quality (they are identical when number_of_qualities is 1)
+		best := info.VideoVersions[0]
+		for _, v := range info.VideoVersions {
+			if v.Type > best.Type {
+				best = v
+			}
+		}
+		format := &models.MediaFormat{
+			FormatID:   "video",
+			Type:       database.MediaTypeVideo,
+			VideoCodec: database.MediaCodecAvc,
+			URL:        []string{best.URL},
+			Width:      info.OriginalWidth,
+			Height:     info.OriginalHeight,
+		}
+		if info.HasAudio == nil || *info.HasAudio {
+			format.AudioCodec = database.MediaCodecAac
+		}
+		if thumb := bestPolarisImage(info); thumb != "" {
+			format.ThumbnailURL = []string{thumb}
+		}
+		item.AddFormats(format)
+		return nil
+	}
+
+	imageURL := bestPolarisImage(info)
+	if imageURL == "" {
+		return fmt.Errorf("no media url found")
+	}
+	item.AddFormats(&models.MediaFormat{
+		FormatID: "image",
+		Type:     database.MediaTypePhoto,
+		URL:      []string{imageURL},
+		Width:    info.OriginalWidth,
+		Height:   info.OriginalHeight,
+	})
+	return nil
+}
+
+// bestPolarisImage returns the full-size image URL: the first candidate is
+// the original size, later ones are progressively smaller thumbnails.
+func bestPolarisImage(info *PolarisMediaInfo) string {
+	if info.ImageVersions != nil && len(info.ImageVersions.Candidates) > 0 {
+		return info.ImageVersions.Candidates[0].URL
+	}
+	return info.DisplayURI
 }
 
 func GetEmbedMedia(ctx *models.ExtractorContext) (*models.Media, error) {

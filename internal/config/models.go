@@ -22,6 +22,8 @@ type EnvConfig struct {
 
 	Proxy string
 
+	TikTokSessionID string
+
 	MaxDuration  time.Duration
 	MaxFileSize  int64
 	RepoURL      string

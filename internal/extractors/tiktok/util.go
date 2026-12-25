@@ -5,8 +5,10 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strings"
 
 	"github.com/bytedance/sonic"
+	"github.com/govdbot/govd/internal/config"
 	"github.com/govdbot/govd/internal/logger"
 	"github.com/govdbot/govd/internal/models"
 	"github.com/govdbot/govd/internal/networking"
@@ -28,15 +30,36 @@ var (
 	}
 )
 
+// withSessionCookie adds the optional TikTok session only to TikTok web requests.
+// It is deliberately not added to the shared HTTP client, which also downloads from media CDNs.
+func withSessionCookie(params *networking.RequestParams) *networking.RequestParams {
+	if params == nil {
+		params = &networking.RequestParams{}
+	}
+	if config.Env == nil {
+		return params
+	}
+
+	sessionID := strings.TrimSpace(config.Env.TikTokSessionID)
+	if sessionID == "" {
+		return params
+	}
+	params.Cookies = append(params.Cookies, &http.Cookie{
+		Name:  "sessionid",
+		Value: sessionID,
+	})
+	return params
+}
+
 func GetVideoWeb(ctx *models.ExtractorContext) (*WebItemStruct, []*http.Cookie, error) {
 	awemeID := ctx.ContentID
 
 	resp, err := ctx.Fetch(
 		http.MethodGet,
 		videoURLBase+awemeID,
-		&networking.RequestParams{
+		withSessionCookie(&networking.RequestParams{
 			Headers: webHeaders,
-		},
+		}),
 	)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to send request: %w", err)

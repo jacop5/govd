@@ -3,6 +3,7 @@ tmp/
 *.exe
 *.exe~
 govd
+.env
 .vscode/
 .idea/
 .DS_Store

@@ -23,6 +23,7 @@ func loadFromEnv() {
 	parseEnvInt("CONCURRENT_UPDATES", &Env.ConcurrentUpdates, false)
 	parseEnvString("DOWNLOADS_DIR", &Env.DownloadsDirectory, false)
 	parseEnvString("PROXY", &Env.Proxy, false)
+	parseEnvString("TIKTOK_SESSIONID", &Env.TikTokSessionID, false)
 	parseEnvDuration("MAX_DURATION", &Env.MaxDuration, false)
 	parseEnvInt64("MAX_FILE_SIZE", &Env.MaxFileSize, false)
 	parseEnvString("REPO_URL", &Env.RepoURL, false)
