@@ -12,12 +12,19 @@ import (
 	"github.com/govdbot/govd/internal/database"
 )
 
+// CurrentCaptionMetadataVersion invalidates cached media when attribution logic changes.
+const CurrentCaptionMetadataVersion int32 = 1
+
 type Media struct {
-	ContentID   string
-	ContentURL  string
-	ExtractorID string
-	Caption     string
-	NSFW        bool
+	ContentID              string
+	ContentURL             string
+	ExtractorID            string
+	Caption                string
+	AuthorName             string
+	AuthorURL              string
+	PublishedAt            int64
+	CaptionMetadataVersion int32
+	NSFW                   bool
 
 	Items []*MediaItem
 }

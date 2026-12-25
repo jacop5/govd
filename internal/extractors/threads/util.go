@@ -3,6 +3,8 @@ package threads
 import (
 	"bytes"
 	"fmt"
+	"net/url"
+	"strings"
 
 	"github.com/govdbot/govd/internal/database"
 	"github.com/govdbot/govd/internal/models"
@@ -44,6 +46,24 @@ func ParseEmbedMedia(ctx *models.ExtractorContext, body []byte) (*models.Media, 
 		caption = c.Text()
 	})
 	media.SetCaption(caption)
+
+	// Caption metadata: author and canonical post link only. The embed's
+	// .PostDateContainer .Timestamp is localized text without a machine-readable
+	// timezone, so PublishedAt is intentionally left unset.
+	name, profileURL, username := threadsEmbedAuthor(doc)
+	if name != "" {
+		media.AuthorName = name
+	}
+	if profileURL != "" {
+		media.AuthorURL = profileURL
+	}
+	if username != "" {
+		media.ContentURL = fmt.Sprintf(
+			"https://www.threads.com/@%s/post/%s",
+			username,
+			ctx.ContentID,
+		)
+	}
 
 	doc.Find(".MediaContainer, .SoloMediaContainer").Each(func(i int, container *goquery.Selection) {
 		// A single selection preserves the document order of mixed carousels.
@@ -87,4 +107,47 @@ func ParseEmbedMedia(ctx *models.ExtractorContext, body []byte) (*models.Media, 
 	})
 
 	return media, nil
+}
+
+// threadsEmbedAuthor scrapes the author identity block of the embed page.
+// It returns the plain username (no @), the profile URL cleaned of tracking
+// query parameters, and the bare username used to build canonical post links.
+// Any missing piece is returned empty and never fails extraction.
+func threadsEmbedAuthor(doc *goquery.Document) (name, profileURL, username string) {
+	link := doc.Find(".AuthorIdentity a.HeaderLink").First()
+	if link.Length() == 0 {
+		return "", "", ""
+	}
+
+	name = strings.TrimSpace(link.Text())
+
+	href, _ := link.Attr("href")
+	href = strings.TrimSpace(href)
+	if href == "" {
+		return name, "", ""
+	}
+	if strings.HasPrefix(href, "/") {
+		href = "https://www.threads.com" + href
+	}
+	parsed, err := url.Parse(href)
+	if err != nil {
+		return name, "", ""
+	}
+
+	// the profile path looks like /@<username>
+	segments := strings.Split(strings.Trim(parsed.Path, "/"), "/")
+	if len(segments) > 0 {
+		username = strings.TrimPrefix(segments[0], "@")
+	}
+	if name == "" {
+		name = username
+	}
+
+	// strip tracking query parameters (e.g. ?xmt=...) and fragments
+	parsed.RawQuery = ""
+	parsed.ForceQuery = false
+	parsed.Fragment = ""
+	profileURL = parsed.String()
+
+	return name, profileURL, username
 }

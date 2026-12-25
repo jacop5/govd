@@ -133,6 +133,17 @@ func ParsePolarisMedia(ctx *models.ExtractorContext, info *PolarisMediaInfo) (*m
 		media.SetCaption(info.Caption.Text)
 	}
 
+	if info.User != nil && info.User.Username != "" {
+		media.AuthorName = info.User.Username
+		media.AuthorURL = "https://www.instagram.com/" + info.User.Username + "/"
+	}
+	if info.TakenAt > 0 {
+		media.PublishedAt = info.TakenAt
+	}
+	if info.Code != "" {
+		media.ContentURL = "https://www.instagram.com/p/" + info.Code + "/"
+	}
+
 	if info.MediaType == 8 && len(info.CarouselMedia) > 0 {
 		for _, child := range info.CarouselMedia {
 			if err := addPolarisItem(media, child); err != nil {
@@ -243,6 +254,9 @@ func GetIGramPost(ctx *models.ExtractorContext) (*models.Media, error) {
 	media := ctx.NewMedia()
 	for _, obj := range details.Items {
 		item := media.NewItem()
+		if media.PublishedAt == 0 && obj.Timestamp > 0 {
+			media.PublishedAt = int64(obj.Timestamp)
+		}
 		if len(obj.URL) == 0 {
 			return nil, fmt.Errorf("no media url found")
 		}
@@ -299,6 +313,9 @@ func GetIGramStory(ctx *models.ExtractorContext) (*models.Media, error) {
 	isVideo := len(result.VideoVersions) > 0
 
 	media := ctx.NewMedia()
+	if result.TakenAt > 0 {
+		media.PublishedAt = int64(result.TakenAt)
+	}
 	item := media.NewItem()
 	if isVideo {
 		video := GetBestVideoVersion(result.VideoVersions)

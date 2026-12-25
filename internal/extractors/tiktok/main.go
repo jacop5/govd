@@ -85,6 +85,34 @@ func GetMedia(ctx *models.ExtractorContext) (*models.Media, error) {
 	media := ctx.NewMedia()
 	media.SetCaption(details.Desc)
 
+	if publishedAt := parseUnixTimestamp(details.CreateTime); publishedAt > 0 {
+		media.PublishedAt = publishedAt
+	}
+
+	var uniqueID string
+	if details.Author != nil {
+		uniqueID = details.Author.UniqueID
+		// fall back to the display name when the username is missing
+		authorName := uniqueID
+		if authorName == "" {
+			authorName = details.Author.Nickname
+		}
+		if authorName != "" {
+			media.AuthorName = authorName
+		}
+	}
+	if uniqueID != "" {
+		media.AuthorURL = "https://www.tiktok.com/@" + uniqueID
+	}
+
+	if details.ID != "" {
+		if uniqueID != "" {
+			media.ContentURL = "https://www.tiktok.com/@" + uniqueID + "/video/" + details.ID
+		} else {
+			media.ContentURL = videoURLBase + details.ID
+		}
+	}
+
 	isImageSlide := details.ImagePost != nil
 	if !isImageSlide {
 		item := media.NewItem()

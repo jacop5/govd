@@ -134,10 +134,19 @@ type FxTwitterResponse struct {
 }
 
 type FxTwitterTweet struct {
-	ID                string          `json:"id"`
-	Text              string          `json:"text"`
-	PossiblySensitive bool            `json:"possibly_sensitive"`
-	Media             *FxTwitterMedia `json:"media"`
+	ID                string           `json:"id"`
+	Text              string           `json:"text"`
+	URL               string           `json:"url"`
+	CreatedTimestamp  int64            `json:"created_timestamp"`
+	PossiblySensitive bool             `json:"possibly_sensitive"`
+	Author            *FxTwitterAuthor `json:"author"`
+	Media             *FxTwitterMedia  `json:"media"`
+}
+
+type FxTwitterAuthor struct {
+	ScreenName string `json:"screen_name"`
+	Name       string `json:"name"`
+	URL        string `json:"url"`
 }
 
 type FxTwitterMedia struct {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/govdbot/govd/internal/database"
 	"github.com/govdbot/govd/internal/models"
@@ -12,9 +13,32 @@ import (
 	"github.com/bytedance/sonic"
 )
 
+// pinterestURL is the canonical Pinterest base URL, used to build
+// canonical pin and profile links.
+const pinterestURL = "https://www.pinterest.com"
+
 var headers = map[string]string{
 	// fix 403 error
 	"X-Pinterest-Pws-Handler": "www/[username].js",
+}
+
+// pinCreatedAtLayouts are the created_at formats returned by the
+// PinResource API, e.g. "Sat, 24 Aug 2013 11:34:43 +0000".
+// The second layout covers a non-zero-padded day of month.
+var pinCreatedAtLayouts = []string{
+	time.RFC1123Z,
+	"Mon, 2 Jan 2006 15:04:05 -0700",
+}
+
+// ParsePinCreatedAt parses a pin's created_at timestamp into Unix seconds.
+// It returns 0 for empty or unparseable input.
+func ParsePinCreatedAt(createdAt string) int64 {
+	for _, layout := range pinCreatedAtLayouts {
+		if t, err := time.Parse(layout, createdAt); err == nil {
+			return t.Unix()
+		}
+	}
+	return 0
 }
 
 func ParseVideoObject(ctx *models.ExtractorContext, videoObj *Videos) ([]*models.MediaFormat, error) {

@@ -2,11 +2,46 @@ package ninegag
 
 import (
 	"fmt"
+	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/govdbot/govd/internal/database"
 	"github.com/govdbot/govd/internal/models"
 )
+
+func metadataTimestamp(value any) int64 {
+	switch typed := value.(type) {
+	case int:
+		return int64(typed)
+	case int64:
+		return typed
+	case float64:
+		return int64(typed)
+	case string:
+		timestamp, _ := strconv.ParseInt(typed, 10, 64)
+		return timestamp
+	default:
+		return 0
+	}
+}
+
+func resolveMetadataURL(rawURL string) string {
+	rawURL = strings.TrimSpace(rawURL)
+	if rawURL == "" {
+		return ""
+	}
+	ref, err := url.Parse(rawURL)
+	if err != nil {
+		return ""
+	}
+	base := &url.URL{Scheme: "https", Host: "9gag.com"}
+	resolved := base.ResolveReference(ref)
+	if resolved.Scheme != "http" && resolved.Scheme != "https" {
+		return ""
+	}
+	return resolved.String()
+}
 
 func FindBestPhoto(images map[string]*Media) (*Media, error) {
 	var bestPhoto *Media

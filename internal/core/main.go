@@ -1,6 +1,8 @@
 package core
 
 import (
+	"fmt"
+
 	"github.com/PaulSonOfLars/gotgbot/v2"
 	"github.com/PaulSonOfLars/gotgbot/v2/ext"
 	"github.com/govdbot/govd/internal/config"
@@ -32,7 +34,6 @@ func HandleDownloadTask(
 
 	caption := formatCaption(
 		taskResult.Media,
-		bot.Username,
 		extractorCtx.Chat.Captions,
 	)
 
@@ -118,6 +119,9 @@ func taskFromDatabase(ctx *models.ExtractorContext) (*models.TaskResult, error) 
 	media, err := ParseStoredMedia(ctx.Context, ctx.Extractor, &mediaRow)
 	if err != nil {
 		return nil, err
+	}
+	if media.CaptionMetadataVersion < models.CurrentCaptionMetadataVersion {
+		return nil, fmt.Errorf("stale caption metadata")
 	}
 
 	formats := make([]*models.DownloadedFormat, 0, len(media.Items))

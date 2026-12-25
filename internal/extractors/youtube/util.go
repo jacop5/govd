@@ -13,6 +13,33 @@ import (
 
 const invEndpoint = "/api/v1/videos/"
 
+// youtubeURL is the canonical YouTube base URL, used to absolutize
+// relative URLs returned by Invidious instances.
+const youtubeURL = "https://www.youtube.com"
+
+// ParseInvAuthorURL returns an absolute author (channel) URL from an
+// Invidious response. Relative URLs (e.g. "/channel/UC...") are resolved
+// against youtube.com so they point to the canonical channel page,
+// while absolute URLs (including instance URLs) are kept unchanged.
+// It returns "" for empty or invalid input.
+func ParseInvAuthorURL(authorURL string) string {
+	if authorURL == "" {
+		return ""
+	}
+	ref, err := url.Parse(authorURL)
+	if err != nil {
+		return ""
+	}
+	if ref.IsAbs() {
+		return ref.String()
+	}
+	base, err := url.Parse(youtubeURL)
+	if err != nil {
+		return ""
+	}
+	return base.ResolveReference(ref).String()
+}
+
 func ParseInvFormats(data *InvResponse, instance string) []*models.MediaFormat {
 	formats := make([]*models.MediaFormat, 0, len(data.AdaptiveFormats))
 	duration := data.LengthSeconds

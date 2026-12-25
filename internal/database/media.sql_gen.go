@@ -17,22 +17,34 @@ INSERT INTO media (
     content_url,
     extractor_id,
     caption,
+    author_name,
+    author_url,
+    published_at,
+    caption_metadata_version,
     nsfw
 ) VALUES (
     $1,
     $2,
     $3,
     $4,
-    $5
+    $5,
+    $6,
+    $7,
+    $8,
+    $9
 ) RETURNING id
 `
 
 type CreateMediaParams struct {
-	ContentID   string
-	ContentUrl  string
-	ExtractorID string
-	Caption     pgtype.Text
-	Nsfw        bool
+	ContentID              string
+	ContentUrl             string
+	ExtractorID            string
+	Caption                pgtype.Text
+	AuthorName             pgtype.Text
+	AuthorUrl              pgtype.Text
+	PublishedAt            pgtype.Int8
+	CaptionMetadataVersion int32
+	Nsfw                   bool
 }
 
 func (q *Queries) CreateMedia(ctx context.Context, arg CreateMediaParams) (int64, error) {
@@ -41,6 +53,10 @@ func (q *Queries) CreateMedia(ctx context.Context, arg CreateMediaParams) (int64
 		arg.ContentUrl,
 		arg.ExtractorID,
 		arg.Caption,
+		arg.AuthorName,
+		arg.AuthorUrl,
+		arg.PublishedAt,
+		arg.CaptionMetadataVersion,
 		arg.Nsfw,
 	)
 	var id int64
@@ -137,17 +153,25 @@ SELECT
     content_url,
     extractor_id,
     caption,
+    author_name,
+    author_url,
+    published_at,
+    caption_metadata_version,
     nsfw
 FROM media WHERE id = $1
 `
 
 type GetMediaRow struct {
-	ID          int64
-	ContentID   string
-	ContentUrl  string
-	ExtractorID string
-	Caption     pgtype.Text
-	Nsfw        bool
+	ID                     int64
+	ContentID              string
+	ContentUrl             string
+	ExtractorID            string
+	Caption                pgtype.Text
+	AuthorName             pgtype.Text
+	AuthorUrl              pgtype.Text
+	PublishedAt            pgtype.Int8
+	CaptionMetadataVersion int32
+	Nsfw                   bool
 }
 
 func (q *Queries) GetMedia(ctx context.Context, id int64) (GetMediaRow, error) {
@@ -159,6 +183,10 @@ func (q *Queries) GetMedia(ctx context.Context, id int64) (GetMediaRow, error) {
 		&i.ContentUrl,
 		&i.ExtractorID,
 		&i.Caption,
+		&i.AuthorName,
+		&i.AuthorUrl,
+		&i.PublishedAt,
+		&i.CaptionMetadataVersion,
 		&i.Nsfw,
 	)
 	return i, err
@@ -171,6 +199,10 @@ SELECT
     content_url,
     extractor_id,
     caption,
+    author_name,
+    author_url,
+    published_at,
+    caption_metadata_version,
     nsfw
 FROM media WHERE content_id = $1
 AND extractor_id = $2
@@ -182,12 +214,16 @@ type GetMediaByContentIDParams struct {
 }
 
 type GetMediaByContentIDRow struct {
-	ID          int64
-	ContentID   string
-	ContentUrl  string
-	ExtractorID string
-	Caption     pgtype.Text
-	Nsfw        bool
+	ID                     int64
+	ContentID              string
+	ContentUrl             string
+	ExtractorID            string
+	Caption                pgtype.Text
+	AuthorName             pgtype.Text
+	AuthorUrl              pgtype.Text
+	PublishedAt            pgtype.Int8
+	CaptionMetadataVersion int32
+	Nsfw                   bool
 }
 
 func (q *Queries) GetMediaByContentID(ctx context.Context, arg GetMediaByContentIDParams) (GetMediaByContentIDRow, error) {
@@ -199,6 +235,10 @@ func (q *Queries) GetMediaByContentID(ctx context.Context, arg GetMediaByContent
 		&i.ContentUrl,
 		&i.ExtractorID,
 		&i.Caption,
+		&i.AuthorName,
+		&i.AuthorUrl,
+		&i.PublishedAt,
+		&i.CaptionMetadataVersion,
 		&i.Nsfw,
 	)
 	return i, err
@@ -289,4 +329,42 @@ func (q *Queries) GetMediaItems(ctx context.Context, mediaID int64) ([]GetMediaI
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateMediaCaptionMetadata = `-- name: UpdateMediaCaptionMetadata :exec
+UPDATE media SET
+    content_url = $1,
+    caption = $2,
+    author_name = $3,
+    author_url = $4,
+    published_at = $5,
+    caption_metadata_version = $6,
+    updated_at = CURRENT_TIMESTAMP
+WHERE content_id = $7
+AND extractor_id = $8
+`
+
+type UpdateMediaCaptionMetadataParams struct {
+	ContentUrl             string
+	Caption                pgtype.Text
+	AuthorName             pgtype.Text
+	AuthorUrl              pgtype.Text
+	PublishedAt            pgtype.Int8
+	CaptionMetadataVersion int32
+	ContentID              string
+	ExtractorID            string
+}
+
+func (q *Queries) UpdateMediaCaptionMetadata(ctx context.Context, arg UpdateMediaCaptionMetadataParams) error {
+	_, err := q.db.Exec(ctx, updateMediaCaptionMetadata,
+		arg.ContentUrl,
+		arg.Caption,
+		arg.AuthorName,
+		arg.AuthorUrl,
+		arg.PublishedAt,
+		arg.CaptionMetadataVersion,
+		arg.ContentID,
+		arg.ExtractorID,
+	)
+	return err
 }

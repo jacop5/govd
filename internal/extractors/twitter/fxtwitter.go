@@ -87,6 +87,28 @@ func parseFxTwitterMedia(ctx *models.ExtractorContext, tweet *FxTwitterTweet) *m
 		media.SetNSFW()
 	}
 
+	if tweet.URL != "" {
+		media.ContentURL = tweet.URL
+	}
+	if tweet.CreatedTimestamp > 0 {
+		media.PublishedAt = tweet.CreatedTimestamp
+	}
+	if tweet.Author != nil {
+		// prefer the username, fall back to the display name
+		authorName := tweet.Author.ScreenName
+		if authorName == "" {
+			authorName = tweet.Author.Name
+		}
+		if authorName != "" {
+			media.AuthorName = authorName
+		}
+		if tweet.Author.URL != "" {
+			media.AuthorURL = tweet.Author.URL
+		} else if tweet.Author.ScreenName != "" {
+			media.AuthorURL = "https://x.com/" + tweet.Author.ScreenName
+		}
+	}
+
 	for _, item := range items {
 		if item == nil {
 			continue

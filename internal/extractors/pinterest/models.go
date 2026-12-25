@@ -10,10 +10,18 @@ type PinData struct {
 	ID           string    `json:"id"`
 	Title        string    `json:"title"`
 	Description  string    `json:"description"`
+	CreatedAt    string    `json:"created_at"`
+	Pinner       *Pinner   `json:"pinner,omitempty"`
 	Images       *Images   `json:"images,omitempty"`
 	Videos       *Videos   `json:"videos,omitempty"`
 	StoryPinData *StoryPin `json:"story_pin_data,omitempty"`
 	Embed        *Embed    `json:"embed,omitempty"`
+}
+
+type Pinner struct {
+	Username   string `json:"username"`
+	FullName   string `json:"full_name"`
+	ProfileURL string `json:"profile_url"`
 }
 
 type Images struct {

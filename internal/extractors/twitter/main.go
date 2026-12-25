@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strings"
+	"time"
 
 	"github.com/govdbot/govd/internal/database"
 	"github.com/govdbot/govd/internal/models"
@@ -19,6 +21,10 @@ const (
 	apiHostname = "x.com"
 	apiBase     = "https://" + apiHostname + "/i/api/graphql/"
 	apiEndpoint = apiBase + "2ICDjqPd81tulZcYrtpTuQ/TweetResultByRestId"
+
+	// twitterTimeLayout is Twitter's classic created_at format,
+	// e.g. "Wed Oct 10 20:19:24 +0000 2018"
+	twitterTimeLayout = "Mon Jan 02 15:04:05 -0700 2006"
 )
 
 var ShortExtractor = &models.Extractor{
@@ -111,6 +117,17 @@ func mediaFromOfficialAPI(ctx *models.ExtractorContext) (*models.Media, error) {
 
 	caption := SanitizeCaption(tweetData.FullText)
 	media.SetCaption(caption)
+
+	// GetTweetAPI returns only the tweet legacy data, so the author
+	// comes from the URL match group instead of the API response
+	username := strings.TrimPrefix(ctx.MatchGroups["user"], "@")
+	if username != "" {
+		media.AuthorName = username
+		media.AuthorURL = "https://x.com/" + username
+	}
+	if publishedAt, err := time.Parse(twitterTimeLayout, tweetData.CreatedAt); err == nil {
+		media.PublishedAt = publishedAt.Unix()
+	}
 
 	var mediaEntities []*MediaEntity
 	switch {

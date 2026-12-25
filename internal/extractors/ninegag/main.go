@@ -43,6 +43,7 @@ func MediaFromAPI(ctx *models.ExtractorContext) (*models.Media, error) {
 	}
 	media := ctx.NewMedia()
 	media.SetCaption(postData.Title)
+	applyPostMetadata(media, postData)
 
 	if postData.Nsfw == 1 {
 		media.NSFW = true
@@ -76,6 +77,23 @@ func MediaFromAPI(ctx *models.ExtractorContext) (*models.Media, error) {
 
 	// no media found
 	return nil, nil
+}
+
+func applyPostMetadata(media *models.Media, post *Post) {
+	if publishedAt := metadataTimestamp(post.CreationTs); publishedAt > 0 {
+		media.PublishedAt = publishedAt
+	}
+	if post.Creator != nil {
+		authorName := post.Creator.FullName
+		if authorName == "" {
+			authorName = post.Creator.Username
+		}
+		media.AuthorName = authorName
+		media.AuthorURL = resolveMetadataURL(post.Creator.ProfileURL)
+	}
+	if permalink := resolveMetadataURL(post.URL); permalink != "" {
+		media.ContentURL = permalink
+	}
 }
 
 func GetPostData(ctx *models.ExtractorContext) (*Post, error) {

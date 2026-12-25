@@ -1,8 +1,9 @@
 package soundcloud
 
 type User struct {
-	ID       int64  `json:"id"`
-	Username string `json:"username"`
+	ID           int64  `json:"id"`
+	Username     string `json:"username"`
+	PermalinkURL string `json:"permalink_url"`
 }
 
 type Format struct {
@@ -25,6 +26,8 @@ type Track struct {
 	Title        string `json:"title"`
 	Description  string `json:"description"`
 	ArtworkURL   string `json:"artwork_url"`
+	PermalinkURL string `json:"permalink_url"`
+	CreatedAt    string `json:"created_at"`
 	User         *User  `json:"user"`
 	Media        *Media `json:"media"`
 	FullDuration int32  `json:"full_duration"`

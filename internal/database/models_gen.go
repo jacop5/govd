@@ -163,14 +163,18 @@ type Errors struct {
 }
 
 type Media struct {
-	ID          int64
-	ContentID   string
-	ContentUrl  string
-	ExtractorID string
-	Caption     pgtype.Text
-	Nsfw        bool
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
+	ID                     int64
+	ContentID              string
+	ContentUrl             string
+	ExtractorID            string
+	Caption                pgtype.Text
+	Nsfw                   bool
+	CreatedAt              pgtype.Timestamptz
+	UpdatedAt              pgtype.Timestamptz
+	AuthorName             pgtype.Text
+	AuthorUrl              pgtype.Text
+	PublishedAt            pgtype.Int8
+	CaptionMetadataVersion int32
 }
 
 type MediaFormat struct {

@@ -123,6 +123,18 @@ func GetTrackMedia(ctx *models.ExtractorContext) (*models.Media, error) {
 	}
 
 	media := ctx.NewMedia()
+	if artist != "" {
+		media.AuthorName = artist
+	}
+	if manifest.User.PermalinkURL != "" {
+		media.AuthorURL = manifest.User.PermalinkURL
+	}
+	if publishedAt := ParseCreatedAt(manifest.CreatedAt); publishedAt > 0 {
+		media.PublishedAt = publishedAt
+	}
+	if manifest.PermalinkURL != "" {
+		media.ContentURL = manifest.PermalinkURL
+	}
 	item := media.NewItem()
 	item.AddFormats(&models.MediaFormat{
 		FormatID:     "mp3",

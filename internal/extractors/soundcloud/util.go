@@ -7,12 +7,34 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/govdbot/govd/internal/logger"
 	"github.com/govdbot/govd/internal/models"
 )
 
 var clientIDPattern = regexp.MustCompile(`"clientId"\s*:\s*"([0-9a-zA-Z]{32})"`)
+
+// createdAtLayout is the timestamp layout used by the public SoundCloud
+// API for fields like "created_at", e.g. "2024/05/21 12:33:45 +0000".
+const createdAtLayout = "2006/01/02 15:04:05 -0700"
+
+// ParseCreatedAt parses a SoundCloud "created_at" timestamp into Unix
+// seconds. It returns 0 for empty or unparseable values so that missing
+// or invalid metadata never breaks extraction.
+func ParseCreatedAt(createdAt string) int64 {
+	if createdAt == "" {
+		return 0
+	}
+	if t, err := time.Parse(createdAtLayout, createdAt); err == nil {
+		return t.Unix()
+	}
+	// some API responses return RFC3339/ISO8601 timestamps instead
+	if t, err := time.Parse(time.RFC3339, createdAt); err == nil {
+		return t.Unix()
+	}
+	return 0
+}
 
 func ResolveURL(targetURL string) string {
 	return apiHostname +

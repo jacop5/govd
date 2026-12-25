@@ -79,5 +79,13 @@ func GetEmbedMedia(ctx *models.ExtractorContext) (*models.Media, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to read response body: %w", err)
 	}
-	return ParseEmbedMedia(ctx, body)
+	media, err := ParseEmbedMedia(ctx, body)
+	if err != nil {
+		return nil, err
+	}
+	if err := addPostMetadata(ctx, media); err != nil {
+		// The embed already contains all media; exact metadata is best-effort.
+		ctx.Debugf("failed to enrich post metadata: %v", err)
+	}
+	return media, nil
 }

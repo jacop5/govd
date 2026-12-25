@@ -111,6 +111,7 @@ type Media struct {
 	EdgeSidecarToChildren *EdgeSidecarToChildren `json:"edge_sidecar_to_children"`
 	DisplayURL            string                 `json:"display_url"`
 	ID                    string                 `json:"id"`
+	Owner                 *PolarisUser           `json:"owner"`
 	IsVideo               bool                   `json:"is_video"`
 	MediaPreview          string                 `json:"media_preview"`
 	Shortcode             string                 `json:"shortcode"`

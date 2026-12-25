@@ -76,6 +76,17 @@ func ParseGQLMedia(ctx *models.ExtractorContext, data *Media) (*models.Media, er
 	media := ctx.NewMedia()
 	media.SetCaption(caption)
 
+	if data.Owner != nil && data.Owner.Username != "" {
+		media.AuthorName = data.Owner.Username
+		media.AuthorURL = "https://www.instagram.com/" + data.Owner.Username + "/"
+	}
+	if data.TakenAtTimestamp > 0 {
+		media.PublishedAt = int64(data.TakenAtTimestamp)
+	}
+	if data.Shortcode != "" {
+		media.ContentURL = "https://www.instagram.com/p/" + data.Shortcode + "/"
+	}
+
 	switch data.Typename {
 	case "GraphVideo", "XDTGraphVideo":
 		item := media.NewItem()

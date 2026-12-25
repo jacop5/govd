@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/bytedance/sonic"
@@ -89,6 +90,7 @@ func parseRedditEmbed(ctx *models.ExtractorContext, doc *goquery.Document) (*mod
 	if canonical := redditCanonicalURL(doc); canonical != "" {
 		media.ContentURL = canonical
 	}
+	applyRedditEmbedMetadata(media, doc, data.Post)
 
 	switch data.Post.Type {
 	case "image":
@@ -308,4 +310,80 @@ func redditCanonicalURL(doc *goquery.Document) string {
 	parsed.ForceQuery = false
 	parsed.Fragment = ""
 	return parsed.String()
+}
+
+// applyRedditEmbedMetadata maps caption metadata from the embed page.
+// Missing metadata never fails extraction; fields are simply left unset.
+func applyRedditEmbedMetadata(media *models.Media, doc *goquery.Document, post EmbedPost) {
+	if name, profileURL := redditEmbedAuthor(doc); name != "" {
+		media.AuthorName = name
+		media.AuthorURL = profileURL
+	}
+	if post.CreatedTimestamp > 0 {
+		// created_timestamp is in milliseconds
+		media.PublishedAt = post.CreatedTimestamp / 1000
+	} else if published := redditEmbedTimeago(doc); published > 0 {
+		media.PublishedAt = published
+	}
+}
+
+// redditEmbedAuthor returns the author name and clean profile URL from the
+// embed header's author anchor (the link whose href contains /user/).
+func redditEmbedAuthor(doc *goquery.Document) (string, string) {
+	anchor := doc.Find(`a[href*="/user/"]`).First()
+	if anchor.Length() == 0 {
+		return "", ""
+	}
+	href, _ := anchor.Attr("href")
+	href = util.UnescapeURL(strings.TrimSpace(href))
+	username := redditUsernameFromURL(href)
+	name := strings.TrimSpace(anchor.Text())
+	if name == "" {
+		name = username
+	}
+	if username == "" {
+		return name, ""
+	}
+	// rebuild a canonical profile URL without tracking parameters
+	return name, "https://www.reddit.com/user/" + username + "/"
+}
+
+// redditUsernameFromURL extracts the <name> segment from a /user/<name>/ path.
+func redditUsernameFromURL(rawURL string) string {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return ""
+	}
+	parts := strings.Split(parsed.Path, "/")
+	for i, part := range parts {
+		if part == "user" && i+1 < len(parts) && parts[i+1] != "" {
+			return parts[i+1]
+		}
+	}
+	return ""
+}
+
+// redditEmbedTimeago parses the machine-readable ts attribute of the embed's
+// faceplate-timeago element. It is only a fallback for when the screenview
+// JSON carries no created_timestamp.
+func redditEmbedTimeago(doc *goquery.Document) int64 {
+	el := doc.Find("faceplate-timeago").First()
+	if el.Length() == 0 {
+		return 0
+	}
+	ts, _ := el.Attr("ts")
+	ts = strings.TrimSpace(ts)
+	if ts == "" {
+		return 0
+	}
+	layouts := []string{
+		"2006-01-02T15:04:05.999999999-0700",
+		time.RFC3339Nano,
+	}
+	for _, layout := range layouts {
+		if parsed, err := time.Parse(layout, ts); err == nil {
+			return parsed.Unix()
+		}
+	}
+	return 0
 }

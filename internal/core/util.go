@@ -3,8 +3,12 @@ package core
 import (
 	"errors"
 	"fmt"
+	"html"
+	"net/url"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/govdbot/govd/internal/config"
 	"github.com/govdbot/govd/internal/database"
@@ -86,23 +90,52 @@ func insertVideoInfo(format *models.MediaFormat, filePath string) {
 	format.Height = height
 }
 
-func formatCaption(media *models.Media, username string, isEnabled bool) string {
+func formatCaption(media *models.Media, isEnabled bool) string {
 	caption := media.Caption
 	if len(caption) > 600 {
 		caption = caption[:600] + "..."
 	}
 	formatText := func(s string) string {
-		s = strings.ReplaceAll(s, "{{username}}", username)
-		s = strings.ReplaceAll(s, "{{url}}", media.ContentURL)
+		s = strings.ReplaceAll(s, "{{username}}", html.EscapeString(media.AuthorName))
+		s = strings.ReplaceAll(s, "{{url}}", html.EscapeString(media.ContentURL))
 		s = strings.ReplaceAll(s, "{{text}}", util.Unquote(caption))
 		return s
 	}
 	var description string
-	header := formatText(config.Env.CaptionsHeader)
 	if isEnabled && caption != "" {
 		description = formatText(config.Env.CaptionsDescription)
 	}
-	return header + "\n" + description
+	return formatCaptionHeader(media) + "\n" + description
+}
+
+func formatCaptionHeader(media *models.Media) string {
+	var header strings.Builder
+	header.WriteString("Posted ")
+	header.WriteString(formatCaptionLink(media.ContentURL, "post"))
+	if media.AuthorName != "" {
+		header.WriteString(" by ")
+		header.WriteString(formatCaptionLink(media.AuthorURL, media.AuthorName))
+	}
+	if media.PublishedAt > 0 {
+		header.WriteString(" - ")
+		header.WriteString(formatTelegramTime(media.PublishedAt))
+	}
+	return header.String()
+}
+
+func formatCaptionLink(rawURL, text string) string {
+	escapedText := html.EscapeString(text)
+	parsed, err := url.Parse(rawURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return escapedText
+	}
+	return `<a href="` + html.EscapeString(rawURL) + `">` + escapedText + `</a>`
+}
+
+func formatTelegramTime(unix int64) string {
+	fallback := time.Unix(unix, 0).UTC().Format("Mon, 2 Jan 2006, 15:04 MST")
+	return `<tg-time unix="` + strconv.FormatInt(unix, 10) + `" format="wDt">` +
+		html.EscapeString(fallback) + `</tg-time>`
 }
 
 // utility function to merge audio into video formats with no audio

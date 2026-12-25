@@ -49,13 +49,55 @@ func StoreMedia(
 			String: media.Caption,
 			Valid:  media.Caption != "",
 		},
-		Nsfw: media.NSFW,
+		AuthorName: pgtype.Text{
+			String: media.AuthorName,
+			Valid:  media.AuthorName != "",
+		},
+		AuthorUrl: pgtype.Text{
+			String: media.AuthorURL,
+			Valid:  media.AuthorURL != "",
+		},
+		PublishedAt: pgtype.Int8{
+			Int64: media.PublishedAt,
+			Valid: media.PublishedAt != 0,
+		},
+		CaptionMetadataVersion: media.CaptionMetadataVersion,
+		Nsfw:                   media.NSFW,
 	})
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			// unique violation, media already exists
-			logger.L.Debugf("media %s already exists in database", media.ContentID)
+			// PostgreSQL aborts the current transaction after a unique violation.
+			if rollbackErr := tx.Rollback(ctx); rollbackErr != nil {
+				return rollbackErr
+			}
+			// Refresh attribution when an older cached post is extracted again.
+			err = database.Q().UpdateMediaCaptionMetadata(ctx, database.UpdateMediaCaptionMetadataParams{
+				ContentUrl: media.ContentURL,
+				Caption: pgtype.Text{
+					String: media.Caption,
+					Valid:  media.Caption != "",
+				},
+				AuthorName: pgtype.Text{
+					String: media.AuthorName,
+					Valid:  media.AuthorName != "",
+				},
+				AuthorUrl: pgtype.Text{
+					String: media.AuthorURL,
+					Valid:  media.AuthorURL != "",
+				},
+				PublishedAt: pgtype.Int8{
+					Int64: media.PublishedAt,
+					Valid: media.PublishedAt != 0,
+				},
+				CaptionMetadataVersion: media.CaptionMetadataVersion,
+				ContentID:              media.ContentID,
+				ExtractorID:            extractor.ID,
+			})
+			if err != nil {
+				return err
+			}
+			logger.L.Debugf("media %s already exists in database; caption metadata refreshed", media.ContentID)
 			return nil
 		}
 		return err
@@ -161,12 +203,16 @@ func ParseStoredMedia(
 	}
 
 	media := &models.Media{
-		ContentID:   mediaRow.ContentID,
-		ContentURL:  mediaRow.ContentUrl,
-		Caption:     mediaRow.Caption.String,
-		NSFW:        mediaRow.Nsfw,
-		ExtractorID: extractor.ID,
-		Items:       items,
+		ContentID:              mediaRow.ContentID,
+		ContentURL:             mediaRow.ContentUrl,
+		Caption:                mediaRow.Caption.String,
+		AuthorName:             mediaRow.AuthorName.String,
+		AuthorURL:              mediaRow.AuthorUrl.String,
+		PublishedAt:            mediaRow.PublishedAt.Int64,
+		CaptionMetadataVersion: mediaRow.CaptionMetadataVersion,
+		NSFW:                   mediaRow.Nsfw,
+		ExtractorID:            extractor.ID,
+		Items:                  items,
 	}
 
 	return media, nil

@@ -3,7 +3,9 @@ package reddit
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
+	"strings"
 
 	"github.com/govdbot/govd/internal/database"
 	"github.com/govdbot/govd/internal/logger"
@@ -113,6 +115,18 @@ func mediaFromLegacyAPI(ctx *models.ExtractorContext) (*models.Media, error) {
 		media.SetNSFW()
 	}
 	media.SetCaption(title)
+
+	// caption metadata; missing fields are simply left unset
+	if data.Author != "" {
+		media.AuthorName = data.Author
+		media.AuthorURL = "https://www.reddit.com/user/" + data.Author + "/"
+	}
+	if data.CreatedUTC > 0 {
+		media.PublishedAt = int64(data.CreatedUTC)
+	}
+	if canonical := redditPermalinkURL(data.Permalink); canonical != "" {
+		media.ContentURL = canonical
+	}
 
 	if !data.IsVideo {
 		// check for single photo
@@ -255,4 +269,24 @@ func GetRedditData(
 	}
 
 	return response, nil
+}
+
+// redditPermalinkURL turns a legacy API permalink (usually a relative path)
+// into a canonical absolute post URL without query parameters or fragments.
+func redditPermalinkURL(permalink string) string {
+	permalink = util.UnescapeURL(strings.TrimSpace(permalink))
+	if permalink == "" {
+		return ""
+	}
+	if strings.HasPrefix(permalink, "/") {
+		permalink = "https://www.reddit.com" + permalink
+	}
+	parsed, err := url.Parse(permalink)
+	if err != nil || parsed.Hostname() == "" {
+		return ""
+	}
+	parsed.RawQuery = ""
+	parsed.ForceQuery = false
+	parsed.Fragment = ""
+	return parsed.String()
 }

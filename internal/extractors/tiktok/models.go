@@ -51,10 +51,17 @@ type AwemeDetail struct {
 }
 
 type WebItemStruct struct {
-	ID        string        `json:"id"`
-	Desc      string        `json:"desc"`
-	Video     *WebVideo     `json:"video"`
-	ImagePost *WebImagePost `json:"imagePost"`
+	ID         string        `json:"id"`
+	Desc       string        `json:"desc"`
+	CreateTime any           `json:"createTime"`
+	Author     *WebAuthor    `json:"author"`
+	Video      *WebVideo     `json:"video"`
+	ImagePost  *WebImagePost `json:"imagePost"`
+}
+
+type WebAuthor struct {
+	UniqueID string `json:"uniqueId"`
+	Nickname string `json:"nickname"`
 }
 
 type WebImagePost struct {

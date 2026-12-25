@@ -34,7 +34,6 @@ type EnvConfig struct {
 	Caching      bool
 	Admins       []int64
 
-	CaptionsHeader      string
 	CaptionsDescription string
 
 	DefaultCaptions        bool

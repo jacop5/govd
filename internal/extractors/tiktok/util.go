@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/bytedance/sonic"
@@ -49,6 +50,22 @@ func withSessionCookie(params *networking.RequestParams) *networking.RequestPara
 		Value: sessionID,
 	})
 	return params
+}
+
+func parseUnixTimestamp(value any) int64 {
+	switch typed := value.(type) {
+	case int:
+		return int64(typed)
+	case int64:
+		return typed
+	case float64:
+		return int64(typed)
+	case string:
+		timestamp, _ := strconv.ParseInt(typed, 10, 64)
+		return timestamp
+	default:
+		return 0
+	}
 }
 
 func GetVideoWeb(ctx *models.ExtractorContext) (*WebItemStruct, []*http.Cookie, error) {

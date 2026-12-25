@@ -87,9 +87,10 @@ func (e *ExtractorContext) SetChat(chat *database.GetOrCreateChatRow) {
 
 func (e *ExtractorContext) NewMedia() *Media {
 	return &Media{
-		ContentID:   e.ContentID,
-		ContentURL:  e.ContentURL,
-		ExtractorID: e.Extractor.ID,
+		ContentID:              e.ContentID,
+		ContentURL:             e.ContentURL,
+		ExtractorID:            e.Extractor.ID,
+		CaptionMetadataVersion: CurrentCaptionMetadataVersion,
 	}
 }
 

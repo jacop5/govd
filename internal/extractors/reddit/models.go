@@ -17,6 +17,9 @@ type Response []*ResponseItem
 type PostData struct {
 	ID            string                   `json:"id"`
 	Title         string                   `json:"title"`
+	Author        string                   `json:"author"`
+	CreatedUTC    float64                  `json:"created_utc"`
+	Permalink     string                   `json:"permalink"`
 	IsVideo       bool                     `json:"is_video"`
 	Thumbnail     string                   `json:"thumbnail"`
 	Media         *Media                   `json:"media"`
@@ -85,10 +88,11 @@ type EmbedScreenviewData struct {
 }
 
 type EmbedPost struct {
-	ID   string `json:"id"`
-	URL  string `json:"url"`
-	Type string `json:"type"`
-	NSFW bool   `json:"nsfw"`
+	ID               string `json:"id"`
+	URL              string `json:"url"`
+	Type             string `json:"type"`
+	NSFW             bool   `json:"nsfw"`
+	CreatedTimestamp int64  `json:"created_timestamp"` // milliseconds
 }
 
 type PackagedMedia struct {

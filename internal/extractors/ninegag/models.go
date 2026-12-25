@@ -31,7 +31,15 @@ type Post struct {
 	Description string            `json:"description"`
 	Type        string            `json:"type"`
 	Nsfw        int               `json:"nsfw"`
+	CreationTs  any               `json:"creationTs"`
+	Creator     *Creator          `json:"creator"`
 	Images      map[string]*Media `json:"images"`
+}
+
+type Creator struct {
+	FullName   string `json:"fullName"`
+	Username   string `json:"username"`
+	ProfileURL string `json:"profileUrl"`
 }
 
 type Data struct {

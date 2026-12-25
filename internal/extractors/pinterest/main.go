@@ -62,6 +62,28 @@ func ExtractPinMedia(ctx *models.ExtractorContext) (*models.Media, error) {
 	media := ctx.NewMedia()
 	media.SetCaption(pinData.Title)
 
+	if pinData.ID != "" {
+		media.ContentURL = pinterestURL + "/pin/" + pinData.ID + "/"
+	}
+	if pinData.Pinner != nil {
+		// prefer the username, fall back to the display name
+		authorName := pinData.Pinner.Username
+		if authorName == "" {
+			authorName = pinData.Pinner.FullName
+		}
+		if authorName != "" {
+			media.AuthorName = authorName
+		}
+		if pinData.Pinner.ProfileURL != "" {
+			media.AuthorURL = pinData.Pinner.ProfileURL
+		} else if pinData.Pinner.Username != "" {
+			media.AuthorURL = pinterestURL + "/" + pinData.Pinner.Username + "/"
+		}
+	}
+	if publishedAt := ParsePinCreatedAt(pinData.CreatedAt); publishedAt > 0 {
+		media.PublishedAt = publishedAt
+	}
+
 	if pinData.Videos != nil && pinData.Videos.VideoList != nil {
 		item := media.NewItem()
 		formats, err := ParseVideoObject(ctx, pinData.Videos)

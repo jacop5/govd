@@ -33,7 +33,6 @@ func loadFromEnv() {
 	parseEnvInt64Slice("WHITELIST", &Env.Whitelist, false)
 	parseEnvInt64Slice("ADMINS", &Env.Admins, false)
 	parseEnvBool("CACHING", &Env.Caching, false)
-	parseEnvString("CAPTIONS_HEADER", &Env.CaptionsHeader, false)
 	parseEnvString("CAPTIONS_DESCRIPTION", &Env.CaptionsDescription, false)
 	parseEnvBool("DEFAULT_ENABLE_CAPTIONS", &Env.DefaultCaptions, false)
 	parseEnvBool("DEFAULT_ENABLE_SILENT", &Env.DefaultSilent, false)
@@ -62,7 +61,6 @@ func GetDefaultConfig() *EnvConfig {
 		LogLevel:    zap.InfoLevel,
 		Caching:     true,
 
-		CaptionsHeader:      "<a href='{{url}}'>source</a> - @{{username}}",
 		CaptionsDescription: "<blockquote expandable>{{text}}</blockquote>",
 
 		DefaultCaptions:        true,

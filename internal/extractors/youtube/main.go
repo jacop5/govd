@@ -95,6 +95,23 @@ func GetFromInstance(ctx *models.ExtractorContext, instance string) (*models.Med
 	}
 
 	media := ctx.NewMedia()
+	if data.Author != "" {
+		media.AuthorName = data.Author
+	}
+	authorURL := ParseInvAuthorURL(data.AuthorURL)
+	if authorURL == "" && data.AuthorID != "" {
+		// fall back to the canonical channel URL built from the author ID
+		authorURL = youtubeURL + "/channel/" + data.AuthorID
+	}
+	if authorURL != "" {
+		media.AuthorURL = authorURL
+	}
+	if data.Published > 0 {
+		media.PublishedAt = int64(data.Published)
+	}
+	if data.VideoID != "" {
+		media.ContentURL = youtubeURL + "/watch?v=" + data.VideoID
+	}
 	item := media.NewItem()
 	item.AddFormats(formats...)
 
