@@ -126,3 +126,34 @@ type Variant struct {
 	ContentType string `json:"content_type"`
 	URL         string `json:"url"`
 }
+
+type FxTwitterResponse struct {
+	Code    int             `json:"code"`
+	Message string          `json:"message"`
+	Tweet   *FxTwitterTweet `json:"tweet"`
+}
+
+type FxTwitterTweet struct {
+	ID                string          `json:"id"`
+	Text              string          `json:"text"`
+	PossiblySensitive bool            `json:"possibly_sensitive"`
+	Media             *FxTwitterMedia `json:"media"`
+}
+
+type FxTwitterMedia struct {
+	All    []*FxTwitterMediaItem `json:"all"`
+	Photos []*FxTwitterMediaItem `json:"photos"`
+	Videos []*FxTwitterMediaItem `json:"videos"`
+}
+
+type FxTwitterMediaItem struct {
+	ID           string    `json:"id"`
+	Type         string    `json:"type"`
+	URL          string    `json:"url"`
+	ThumbnailURL string    `json:"thumbnail_url"`
+	Duration     float64   `json:"duration"`
+	Width        int32     `json:"width"`
+	Height       int32     `json:"height"`
+	Format       string    `json:"format"`
+	Variants     []Variant `json:"variants"`
+}

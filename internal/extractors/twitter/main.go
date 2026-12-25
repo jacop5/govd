@@ -60,7 +60,7 @@ var Extractor = &models.Extractor{
 	ID:          "twitter",
 	DisplayName: "Twitter (X)",
 
-	URLPattern: regexp.MustCompile(`https?:\/\/(?:fx|vx|fixup)?(twitter|x)\.com\/([^\/]+)\/status\/(?P<id>\d+)`),
+	URLPattern: regexp.MustCompile(`https?:\/\/(?:fx|vx|fixup)?(twitter|x)\.com\/(?P<user>[^\/]+)\/status\/(?P<id>\d+)`),
 	Host: []string{
 		"x",
 		"twitter",
@@ -81,7 +81,27 @@ var Extractor = &models.Extractor{
 	},
 }
 
+// MediaFromAPI uses the official API when auth cookies are configured and
+// falls back to FxTwitter for logged-out use or official API failures.
 func MediaFromAPI(ctx *models.ExtractorContext) (*models.Media, error) {
+	var officialErr error
+	if BuildAPIHeaders(ctx.HTTPClient.Cookies) != nil {
+		media, err := mediaFromOfficialAPI(ctx)
+		if err == nil {
+			return media, nil
+		}
+		officialErr = err
+		ctx.Debugf("official Twitter API failed, trying FxTwitter: %v", err)
+	}
+
+	media, err := mediaFromFxTwitter(ctx)
+	if err != nil && officialErr != nil {
+		return nil, fmt.Errorf("official Twitter API failed: %v; FxTwitter fallback failed: %w", officialErr, err)
+	}
+	return media, err
+}
+
+func mediaFromOfficialAPI(ctx *models.ExtractorContext) (*models.Media, error) {
 	media := ctx.NewMedia()
 
 	tweetData, err := GetTweetAPI(ctx)

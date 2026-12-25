@@ -13,7 +13,7 @@ import (
 	"github.com/bytedance/sonic"
 )
 
-var baseHost = []string{"reddit", "redditmedia.com"}
+var baseHost = []string{"reddit", "redditmedia"}
 
 var ShortExtractor = &models.Extractor{
 	ID:          "reddit",
@@ -43,6 +43,21 @@ var ShortExtractor = &models.Extractor{
 	},
 }
 
+var ReddItShortExtractor = &models.Extractor{
+	ID:          "reddit",
+	DisplayName: "Reddit (redd.it)",
+
+	URLPattern: regexp.MustCompile(`https?://redd\.it/(?P<id>[a-zA-Z0-9]+)`),
+	Host:       []string{"redd"},
+	Redirect:   true,
+
+	GetFunc: func(ctx *models.ExtractorContext) (*models.ExtractorResponse, error) {
+		return &models.ExtractorResponse{
+			URL: "https://www.reddit.com/comments/" + ctx.ContentID,
+		}, nil
+	},
+}
+
 var Extractor = &models.Extractor{
 	ID:          "reddit",
 	DisplayName: "Reddit",
@@ -61,7 +76,22 @@ var Extractor = &models.Extractor{
 	},
 }
 
+// MediaFromAPI uses Reddit's logged-out embed page and retains the legacy
+// JSON API as a fallback for responses the embed parser cannot handle.
 func MediaFromAPI(ctx *models.ExtractorContext) (*models.Media, error) {
+	media, embedErr := mediaFromEmbed(ctx)
+	if embedErr == nil {
+		return media, nil
+	}
+	ctx.Debugf("reddit embed extraction failed, trying legacy API: %v", embedErr)
+	media, legacyErr := mediaFromLegacyAPI(ctx)
+	if legacyErr != nil {
+		return nil, fmt.Errorf("reddit embed failed: %v; legacy API failed: %w", embedErr, legacyErr)
+	}
+	return media, nil
+}
+
+func mediaFromLegacyAPI(ctx *models.ExtractorContext) (*models.Media, error) {
 	host := ctx.MatchGroups["host"]
 	slug := ctx.MatchGroups["slug"]
 

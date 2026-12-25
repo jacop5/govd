@@ -32,5 +32,6 @@ var Extractors = []*models.Extractor{
 	pinterest.Extractor,
 	reddit.Extractor,
 	reddit.ShortExtractor,
+	reddit.ReddItShortExtractor,
 	threads.Extractor,
 }
