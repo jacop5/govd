@@ -46,30 +46,43 @@ func ParseEmbedMedia(ctx *models.ExtractorContext, body []byte) (*models.Media, 
 	media.SetCaption(caption)
 
 	doc.Find(".MediaContainer, .SoloMediaContainer").Each(func(i int, container *goquery.Selection) {
-		container.Find("video").Each(func(j int, vid *goquery.Selection) {
-			sourceEl := vid.Find("source")
-			src, exists := sourceEl.Attr("src")
-			if exists {
-				item := media.NewItem()
-				item.AddFormats(&models.MediaFormat{
-					Type:       database.MediaTypeVideo,
-					FormatID:   "video",
-					URL:        []string{src},
-					VideoCodec: database.MediaCodecAvc,
-					AudioCodec: database.MediaCodecAac,
-				})
+		// A single selection preserves the document order of mixed carousels.
+		container.Find("video, img").Each(func(j int, el *goquery.Selection) {
+			var mediaType database.MediaType
+			var formatID string
+			var src string
+			var exists bool
+
+			switch {
+			case el.Is("video"):
+				mediaType = database.MediaTypeVideo
+				formatID = "video"
+				src, exists = el.Find("source").First().Attr("src")
+				if !exists {
+					src, exists = el.Attr("src")
+				}
+			case el.Is("img"):
+				mediaType = database.MediaTypePhoto
+				formatID = "image"
+				src, exists = el.Attr("src")
+			default:
+				return
 			}
-		})
-		container.Find("img").Each(func(j int, img *goquery.Selection) {
-			src, exists := img.Attr("src")
-			if exists {
-				item := media.NewItem()
-				item.AddFormats(&models.MediaFormat{
-					Type:     database.MediaTypePhoto,
-					FormatID: "image",
-					URL:      []string{src},
-				})
+			if !exists || src == "" {
+				return
 			}
+
+			item := media.NewItem()
+			format := &models.MediaFormat{
+				Type:     mediaType,
+				FormatID: formatID,
+				URL:      []string{src},
+			}
+			if mediaType == database.MediaTypeVideo {
+				format.VideoCodec = database.MediaCodecAvc
+				format.AudioCodec = database.MediaCodecAac
+			}
+			item.AddFormats(format)
 		})
 	})
 

@@ -33,5 +33,6 @@ var Extractors = []*models.Extractor{
 	reddit.Extractor,
 	reddit.ShortExtractor,
 	reddit.ReddItShortExtractor,
+	threads.ShortExtractor,
 	threads.Extractor,
 }
