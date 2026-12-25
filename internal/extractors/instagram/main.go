@@ -40,14 +40,21 @@ var Extractor = &models.Extractor{
 				Media: media,
 			}, nil
 		}
-		// method 3: get media from 3rd party service (unlikely)
-		media, err3 := GetIGramPost(ctx)
+		// method 3: get media from the canonical public page
+		media, err3 := GetPageMedia(ctx)
 		if err3 == nil {
 			return &models.ExtractorResponse{
 				Media: media,
 			}, nil
 		}
-		return nil, fmt.Errorf("all methods failed: %w; %w; %w", err1, err2, err3)
+		// method 4: get media from 3rd party service (unlikely)
+		media, err4 := GetIGramPost(ctx)
+		if err4 == nil {
+			return &models.ExtractorResponse{
+				Media: media,
+			}, nil
+		}
+		return nil, fmt.Errorf("all methods failed: %w; %w; %w; %w", err1, err2, err3, err4)
 	},
 }
 
@@ -116,6 +123,13 @@ func GetGQLMedia(ctx *models.ExtractorContext) (*models.Media, error) {
 	polarisMedia, err := GetPolarisData(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get graph data: %w", err)
+	}
+	return parsePolarisResponse(ctx, polarisMedia)
+}
+
+func parsePolarisResponse(ctx *models.ExtractorContext, polarisMedia *PolarisMedia) (*models.Media, error) {
+	if polarisMedia == nil {
+		return nil, util.ErrUnavailable
 	}
 	if polarisMedia.Info == nil {
 		if polarisMedia.GatingRuling != nil && polarisMedia.GatingRuling.Title != "" {
@@ -210,6 +224,44 @@ func bestPolarisImage(info *PolarisMediaInfo) string {
 		return info.ImageVersions.Candidates[0].URL
 	}
 	return info.DisplayURI
+}
+
+// GetPageMedia reads the Polaris data embedded in the canonical public page.
+// It is useful when the GraphQL API is rate-limited or an embed page only
+// exposes a thumbnail (for example, copyright-limited reels).
+func GetPageMedia(ctx *models.ExtractorContext) (*models.Media, error) {
+	pageURL := fmt.Sprintf("https://www.instagram.com/p/%s/", ctx.ContentID)
+	headers := maps.Clone(webHeaders)
+	headers["User-Agent"] = chromeUA
+	resp, err := ctx.Fetch(
+		http.MethodGet,
+		pageURL,
+		&networking.RequestParams{Headers: headers},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to send request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	logger.WriteFile("ig_page_response", resp)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("failed to get public page: %s", resp.Status)
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+	polarisMedia, err := ParsePolarisPage(body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse public page: %w", err)
+	}
+	if polarisMedia.Code != "" && polarisMedia.Code != ctx.ContentID {
+		return nil, fmt.Errorf("public page shortcode mismatch")
+	}
+	if polarisMedia.Info != nil && polarisMedia.Info.Code != "" && polarisMedia.Info.Code != ctx.ContentID {
+		return nil, fmt.Errorf("public page media shortcode mismatch")
+	}
+	return parsePolarisResponse(ctx, polarisMedia)
 }
 
 func GetEmbedMedia(ctx *models.ExtractorContext) (*models.Media, error) {

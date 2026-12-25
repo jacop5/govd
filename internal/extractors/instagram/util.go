@@ -40,6 +40,8 @@ const (
 var (
 	embedPattern = regexp.MustCompile(
 		`new ServerJS\(\)\);s\.handle\(({.*})\);requireLazy`)
+	polarisPageScriptPattern = regexp.MustCompile(
+		`(?s)<script\b[^>]*\bdata-sjs\b[^>]*>(.*?)</script>`)
 
 	// chromeUA must stay consistent with the sec-ch-ua brands below:
 	// Instagram's logged-out API rejects requests without a full set of
@@ -187,6 +189,36 @@ func hasGQLMediaURL(urls []string) bool {
 		}
 	}
 	return false
+}
+
+// ParsePolarisPage finds the Polaris media object in Instagram's public
+// page JSON scripts. The object is nested in the page's server-js payload,
+// so traverse the decoded value instead of relying on a fixed array path.
+func ParsePolarisPage(body []byte) (*PolarisMedia, error) {
+	matches := polarisPageScriptPattern.FindAllSubmatch(body, -1)
+	for _, match := range matches {
+		if len(match) < 2 {
+			continue
+		}
+		var data any
+		if err := sonic.ConfigFastest.Unmarshal(match[1], &data); err != nil {
+			continue
+		}
+		rawMedia := util.TraverseJSON(data, "xig_polaris_media")
+		if rawMedia == nil {
+			continue
+		}
+		encoded, err := sonic.ConfigFastest.Marshal(rawMedia)
+		if err != nil {
+			return nil, fmt.Errorf("failed to encode polaris media: %w", err)
+		}
+		var media PolarisMedia
+		if err := sonic.ConfigFastest.Unmarshal(encoded, &media); err != nil {
+			return nil, fmt.Errorf("failed to decode polaris media: %w", err)
+		}
+		return &media, nil
+	}
+	return nil, fmt.Errorf("polaris media not found")
 }
 
 func ParseEmbedGQL(body []byte) (*Media, error) {
