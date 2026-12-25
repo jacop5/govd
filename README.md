@@ -54,7 +54,25 @@ other extractors remain available; this table is a tested list, not an invitatio
 
 ## getting started
 
-general setup is covered by the [upstream wiki](https://github.com/govdbot/govd/wiki). for this fork, use the included [`.env.example`](.env.example) and [`private/config-example.yaml`](private/config-example.yaml); upstream documentation may describe behavior this fork has since fixed or changed.
+for a fresh installation, install [docker engine](https://docs.docker.com/engine/install/) with the compose plugin, then:
+
+```bash
+git clone https://github.com/jacop5/govd.git
+cd govd
+cp .env.example .env
+nano .env # set BOT_TOKEN and replace DB_PASSWORD
+docker compose up -d --build
+```
+
+compose builds this fork locally as `govd:local`; no registry or prebuilt image is needed. no inbound ports are published—telegram polling only needs outbound https.
+
+check the logs with:
+
+```bash
+docker compose logs -f bot
+```
+
+for updates, run `git pull` followed by `docker compose up -d --build`. `private/config.yaml` is optional; do not copy `private/config-example.yaml` unchanged because its proxy values are placeholders. general background is also available in the [upstream wiki](https://github.com/govdbot/govd/wiki).
 
 ## migrating from v1
 

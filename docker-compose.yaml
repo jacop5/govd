@@ -1,6 +1,7 @@
 services:
   bot:
-    image: govdbot/govd:main
+    build: .
+    image: govd:local
     container_name: bot
     restart: unless-stopped
     networks:
@@ -11,9 +12,6 @@ services:
       - ./private:/app/private
       - ./logs:/app/logs
       - ./downloads:/app/downloads
-    ports:
-      - "${METRICS_PORT-}:8080"
-      - "${PROFILER_PORT-}:6060"
     depends_on:
       db:
         condition: service_healthy
@@ -23,15 +21,15 @@ services:
     container_name: db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: govd
-      POSTGRES_USER: govd
-      POSTGRES_PASSWORD: password
+      POSTGRES_DB: ${DB_NAME:-govd}
+      POSTGRES_USER: ${DB_USER:-govd}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
     volumes:
       - db:/var/lib/postgresql
     networks:
       - govd-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U govd"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 3s
       timeout: 5s
       retries: 30
