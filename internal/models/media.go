@@ -202,6 +202,21 @@ func (mi *MediaItem) GetDefaultFormat() *MediaFormat {
 	return nil
 }
 
+// telegramMaxUploadBytes is a conservative decimal 50 MB budget. Leaving
+// room below Telegram's limit also avoids multipart overhead pushing a
+// borderline request over the edge.
+const telegramMaxUploadBytes int64 = 50 * 1000 * 1000
+
+// estimatedFileSize estimates bytes from bits/second and seconds. The
+// boolean is false when the format does not carry enough metadata to make
+// an estimate.
+func (f *MediaFormat) estimatedFileSize() (int64, bool) {
+	if f.Bitrate <= 0 || f.Duration <= 0 {
+		return 0, false
+	}
+	return f.Bitrate * int64(f.Duration) / 8, true
+}
+
 func (mi *MediaItem) GetDefaultVideoFormat() *MediaFormat {
 	filtered := mi.FilterFormats(func(format *MediaFormat) bool {
 		return format.VideoCodec == database.MediaCodecAvc
@@ -228,8 +243,23 @@ func (mi *MediaItem) GetDefaultVideoFormat() *MediaFormat {
 		}
 		return 0
 	})
-	bestFormat := filtered[0]
-	return bestFormat
+
+	// Preserve quality-first ordering, but skip formats whose estimated
+	// size exceeds Telegram's upload budget.
+	for _, format := range filtered {
+		if size, ok := format.estimatedFileSize(); ok && size <= telegramMaxUploadBytes {
+			return format
+		}
+	}
+
+	// If every measured format is too large, use the lowest measured
+	// bitrate. With no usable metadata, retain the previous behavior.
+	for i := len(filtered) - 1; i >= 0; i-- {
+		if _, ok := filtered[i].estimatedFileSize(); ok {
+			return filtered[i]
+		}
+	}
+	return filtered[0]
 }
 
 func (mi *MediaItem) GetDefaultAudioFormat() *MediaFormat {
