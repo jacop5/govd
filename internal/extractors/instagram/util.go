@@ -68,6 +68,10 @@ var (
 )
 
 func ParseGQLMedia(ctx *models.ExtractorContext, data *Media) (*models.Media, error) {
+	if data == nil {
+		return nil, fmt.Errorf("media data is nil")
+	}
+
 	var caption string
 	if data.EdgeMediaToCaption != nil && len(data.EdgeMediaToCaption.Edges) > 0 {
 		caption = data.EdgeMediaToCaption.Edges[0].Node.Text
@@ -88,58 +92,101 @@ func ParseGQLMedia(ctx *models.ExtractorContext, data *Media) (*models.Media, er
 	}
 
 	switch data.Typename {
-	case "GraphVideo", "XDTGraphVideo":
-		item := media.NewItem()
-		item.AddFormats(&models.MediaFormat{
+	case "GraphSidecar", "XDTGraphSidecar":
+		if data.EdgeSidecarToChildren == nil || len(data.EdgeSidecarToChildren.Edges) == 0 {
+			return nil, fmt.Errorf("no media found")
+		}
+		for i, edge := range data.EdgeSidecarToChildren.Edges {
+			if edge == nil || edge.Node == nil {
+				return nil, fmt.Errorf("media item at index %d is null", i)
+			}
+			if err := addGQLItem(media, edge.Node); err != nil {
+				return nil, fmt.Errorf("media item at index %d: %w", i, err)
+			}
+		}
+	default:
+		if err := addGQLItem(media, data); err != nil {
+			return nil, err
+		}
+	}
+
+	// Never return apparently valid media with empty items. In particular,
+	// embed responses can omit child __typename fields; unsupported shapes
+	// must fail here so GetFunc can try the next extraction method.
+	if len(media.Items) == 0 {
+		return nil, fmt.Errorf("no media found")
+	}
+	for i, item := range media.Items {
+		if item == nil || len(item.Formats) == 0 {
+			return nil, fmt.Errorf("no formats found for media item at index %d", i)
+		}
+		for _, format := range item.Formats {
+			if format == nil || !hasGQLMediaURL(format.URL) {
+				return nil, fmt.Errorf("no media url found for media item at index %d", i)
+			}
+		}
+	}
+
+	return media, nil
+}
+
+// addGQLItem adds one image or video. Some embed carousel children omit
+// __typename altogether, but still provide is_video and the media URLs.
+func addGQLItem(media *models.Media, data *Media) error {
+	if data == nil {
+		return fmt.Errorf("media node is null")
+	}
+
+	isVideo := data.Typename == "GraphVideo" || data.Typename == "XDTGraphVideo"
+	isImage := data.Typename == "GraphImage" || data.Typename == "XDTGraphImage"
+	if data.Typename == "" {
+		isVideo = data.IsVideo || strings.TrimSpace(data.VideoURL) != ""
+		isImage = !isVideo && strings.TrimSpace(data.DisplayURL) != ""
+	}
+
+	var format *models.MediaFormat
+	switch {
+	case isVideo:
+		if strings.TrimSpace(data.VideoURL) == "" {
+			return fmt.Errorf("no video url found")
+		}
+		format = &models.MediaFormat{
 			FormatID:     "video",
 			Type:         database.MediaTypeVideo,
 			VideoCodec:   database.MediaCodecAvc,
 			AudioCodec:   database.MediaCodecAac,
 			URL:          []string{data.VideoURL},
 			ThumbnailURL: []string{data.DisplayURL},
-			Width:        data.Dimensions.Width,
-			Height:       data.Dimensions.Height,
-		})
-	case "GraphImage", "XDTGraphImage":
-		item := media.NewItem()
-		item.AddFormats(&models.MediaFormat{
+		}
+		if data.Dimensions != nil {
+			format.Width = data.Dimensions.Width
+			format.Height = data.Dimensions.Height
+		}
+	case isImage:
+		if strings.TrimSpace(data.DisplayURL) == "" {
+			return fmt.Errorf("no image url found")
+		}
+		format = &models.MediaFormat{
 			FormatID: "image",
 			Type:     database.MediaTypePhoto,
 			URL:      []string{data.DisplayURL},
-		})
-	case "GraphSidecar", "XDTGraphSidecar":
-		if data.EdgeSidecarToChildren != nil && len(data.EdgeSidecarToChildren.Edges) > 0 {
-			edges := data.EdgeSidecarToChildren.Edges
-
-			for i := range edges {
-				item := media.NewItem()
-				node := edges[i].Node
-
-				switch node.Typename {
-				case "GraphVideo", "XDTGraphVideo":
-					item.AddFormats(&models.MediaFormat{
-						FormatID:     "video",
-						Type:         database.MediaTypeVideo,
-						VideoCodec:   database.MediaCodecAvc,
-						AudioCodec:   database.MediaCodecAac,
-						URL:          []string{node.VideoURL},
-						ThumbnailURL: []string{node.DisplayURL},
-						Width:        node.Dimensions.Width,
-						Height:       node.Dimensions.Height,
-					})
-
-				case "GraphImage", "XDTGraphImage":
-					item.AddFormats(&models.MediaFormat{
-						FormatID: "image",
-						Type:     database.MediaTypePhoto,
-						URL:      []string{node.DisplayURL},
-					})
-				}
-			}
 		}
+	default:
+		return fmt.Errorf("unsupported media typename %q", data.Typename)
 	}
 
-	return media, nil
+	item := media.NewItem()
+	item.AddFormats(format)
+	return nil
+}
+
+func hasGQLMediaURL(urls []string) bool {
+	for _, url := range urls {
+		if strings.TrimSpace(url) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func ParseEmbedGQL(body []byte) (*Media, error) {
