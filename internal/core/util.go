@@ -134,7 +134,7 @@ func formatCaptionLink(rawURL, text string) string {
 
 func formatTelegramTime(unix int64) string {
 	fallback := time.Unix(unix, 0).UTC().Format("Mon, 2 Jan 2006, 15:04 MST")
-	return `<tg-time unix="` + strconv.FormatInt(unix, 10) + `" format="wDt">` +
+	return `<tg-time unix="` + strconv.FormatInt(unix, 10) + `" format="r">` +
 		html.EscapeString(fallback) + `</tg-time>`
 }
 
