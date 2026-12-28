@@ -31,8 +31,9 @@ var (
 )
 
 var Extractor = &models.Extractor{
-	ID:          "autoscout24",
-	DisplayName: "AutoScout24",
+	ID:             "autoscout24",
+	DisplayName:    "AutoScout24",
+	CaptionVersion: 2,
 
 	// Modern listing URLs end in a UUID. Keeping it as the content ID also
 	// keeps cache keys short and independent of share/query parameters.

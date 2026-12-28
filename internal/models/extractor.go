@@ -22,7 +22,17 @@ type Extractor struct {
 	Hidden   bool
 	Redirect bool
 
+	// CaptionVersion overrides the default caption metadata version when set.
+	CaptionVersion int32
+
 	GetFunc func(*ExtractorContext) (*ExtractorResponse, error)
+}
+
+func (e *Extractor) CaptionMetadataVersion() int32 {
+	if e != nil && e.CaptionVersion > 0 {
+		return e.CaptionVersion
+	}
+	return CurrentCaptionMetadataVersion
 }
 
 type ExtractorContext struct {
@@ -90,7 +100,7 @@ func (e *ExtractorContext) NewMedia() *Media {
 		ContentID:              e.ContentID,
 		ContentURL:             e.ContentURL,
 		ExtractorID:            e.Extractor.ID,
-		CaptionMetadataVersion: CurrentCaptionMetadataVersion,
+		CaptionMetadataVersion: e.Extractor.CaptionMetadataVersion(),
 	}
 }
 

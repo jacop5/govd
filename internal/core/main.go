@@ -120,7 +120,7 @@ func taskFromDatabase(ctx *models.ExtractorContext) (*models.TaskResult, error) 
 	if err != nil {
 		return nil, err
 	}
-	if media.CaptionMetadataVersion < models.CurrentCaptionMetadataVersion {
+	if media.CaptionMetadataVersion < ctx.Extractor.CaptionMetadataVersion() {
 		return nil, fmt.Errorf("stale caption metadata")
 	}
 
