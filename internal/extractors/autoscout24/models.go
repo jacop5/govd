@@ -1,0 +1,43 @@
+package autoscout24
+
+type nextData struct {
+	Props struct {
+		PageProps struct {
+			ListingDetails *listingDetails `json:"listingDetails"`
+		} `json:"pageProps"`
+	} `json:"props"`
+}
+
+type listingDetails struct {
+	ID                         string           `json:"id"`
+	Title                      string           `json:"title"`
+	Description                string           `json:"description"`
+	Images                     []string         `json:"images"`
+	HeaderImage                string           `json:"headerImage"`
+	WebPage                    string           `json:"webPage"`
+	CreatedTimestampWithOffset string           `json:"createdTimestampWithOffset"`
+	ImgAltText                 string           `json:"imgAltText"`
+	Price                      *listingPrice    `json:"price"`
+	Seller                     *listingSeller   `json:"seller"`
+	Location                   *listingLocation `json:"location"`
+}
+
+type listingPrice struct {
+	Formatted string `json:"priceFormatted"`
+}
+
+type listingSeller struct {
+	CompanyName string `json:"companyName"`
+	ContactName string `json:"contactName"`
+	Links       struct {
+		InfoPage string `json:"infoPage"`
+	} `json:"links"`
+	Dealer struct {
+		HomepageURL string `json:"homepageUrl"`
+	} `json:"dealer"`
+}
+
+type listingLocation struct {
+	City        string `json:"city"`
+	CountryCode string `json:"countryCode"`
+}

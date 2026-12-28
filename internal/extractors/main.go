@@ -1,6 +1,7 @@
 package extractors
 
 import (
+	"github.com/govdbot/govd/internal/extractors/autoscout24"
 	"github.com/govdbot/govd/internal/extractors/facebook"
 	"github.com/govdbot/govd/internal/extractors/instagram"
 	"github.com/govdbot/govd/internal/extractors/ninegag"
@@ -15,6 +16,7 @@ import (
 )
 
 var Extractors = []*models.Extractor{
+	autoscout24.Extractor,
 	facebook.ShareExtractor,
 	facebook.Extractor,
 	tiktok.Extractor,
