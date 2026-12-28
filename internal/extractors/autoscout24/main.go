@@ -142,6 +142,10 @@ func buildMedia(ctx *models.ExtractorContext, details *listingDetails) (*models.
 		}
 		caption += strings.TrimSpace(details.Price.Formatted)
 	}
+	if caption != "" {
+		caption += "\n\n"
+	}
+	caption += vehicleDetailsCaption(details)
 	if details.Location != nil {
 		location := strings.TrimSpace(details.Location.City)
 		if details.Location.CountryCode != "" {
@@ -208,6 +212,66 @@ func buildMedia(ctx *models.ExtractorContext, details *listingDetails) (*models.
 		return nil, fmt.Errorf("no images found for listing %s", details.ID)
 	}
 	return media, nil
+}
+
+func vehicleDetailsCaption(details *listingDetails) string {
+	mileage := "-"
+	transmission := "-"
+	year := "-"
+	fuel := "-"
+	power := "-"
+	seller := "-"
+
+	if details != nil && details.Vehicle != nil {
+		vehicle := details.Vehicle
+		mileage = listingValueOrDash(vehicle.MileageInKM)
+		transmission = listingValueOrDash(vehicle.TransmissionType)
+		year = listingValueOrDash(vehicle.FirstRegistrationDate)
+		if vehicle.FuelCategory != nil {
+			fuel = listingValueOrDash(vehicle.FuelCategory.Formatted)
+		}
+		power = listingValueOrDash(vehicle.PowerInKW)
+		if horsepower := strings.TrimSpace(vehicle.PowerInHP); horsepower != "" {
+			if power == "-" {
+				power = horsepower
+			} else {
+				power += " (" + horsepower + ")"
+			}
+		}
+	}
+	if details != nil && details.Seller != nil {
+		seller = listingSellerType(details.Seller)
+	}
+
+	return strings.Join([]string{
+		"Chilometraggio: " + mileage,
+		"Tipo di cambio: " + transmission,
+		"Anno: " + year,
+		"Carburante: " + fuel,
+		"Potenza: " + power,
+		"Venditore: " + seller,
+	}, "\n")
+}
+
+func listingValueOrDash(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "-"
+	}
+	return value
+}
+
+func listingSellerType(seller *listingSeller) string {
+	if seller == nil {
+		return "-"
+	}
+	if seller.IsDealer || strings.EqualFold(seller.Type, "Dealer") {
+		return "Rivenditore"
+	}
+	if strings.EqualFold(seller.Type, "PrivateSeller") {
+		return "Privato"
+	}
+	return listingValueOrDash(seller.Type)
 }
 
 func cleanListingText(value string) string {

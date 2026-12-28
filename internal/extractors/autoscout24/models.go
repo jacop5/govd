@@ -21,6 +21,7 @@ type listingDetails struct {
 	Price                      *listingPrice    `json:"price"`
 	Seller                     *listingSeller   `json:"seller"`
 	Location                   *listingLocation `json:"location"`
+	Vehicle                    *listingVehicle  `json:"vehicle"`
 }
 
 type listingPrice struct {
@@ -30,6 +31,8 @@ type listingPrice struct {
 type listingSeller struct {
 	CompanyName string `json:"companyName"`
 	ContactName string `json:"contactName"`
+	IsDealer    bool   `json:"isDealer"`
+	Type        string `json:"type"`
 	Links       struct {
 		InfoPage string `json:"infoPage"`
 	} `json:"links"`
@@ -41,4 +44,17 @@ type listingSeller struct {
 type listingLocation struct {
 	City        string `json:"city"`
 	CountryCode string `json:"countryCode"`
+}
+
+type listingVehicle struct {
+	MileageInKM           string                 `json:"mileageInKm"`
+	TransmissionType      string                 `json:"transmissionType"`
+	FirstRegistrationDate string                 `json:"firstRegistrationDate"`
+	FuelCategory          *listingFormattedValue `json:"fuelCategory"`
+	PowerInKW             string                 `json:"powerInKw"`
+	PowerInHP             string                 `json:"powerInHp"`
+}
+
+type listingFormattedValue struct {
+	Formatted string `json:"formatted"`
 }
