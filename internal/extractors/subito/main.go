@@ -193,13 +193,7 @@ func parseListing(body []byte, baseURL string) (*listingData, error) {
 		details.Description = cleanDescription(doc.Find("p[class*='description']").First().Text())
 	}
 
-	details.Price = cleanText(doc.Find("p[class*='index-module_price__']").First().Text())
-	if details.Price == "" {
-		details.Price = cleanText(doc.Find("div[class*='price-row'] p").First().Text())
-	}
-	if details.Price == "" {
-		details.Price = cleanText(doc.Find("p[class*='price']").First().Text())
-	}
+	details.Price = parsePrice(doc)
 	if details.Price == "" {
 		details.Price = formatOfferPrice(details.Offer)
 	}
@@ -264,12 +258,32 @@ func parseOffer(raw json.RawMessage) *listingOffer {
 	return nil
 }
 
+func parsePrice(doc *goquery.Document) string {
+	for _, selector := range []string{
+		"p[class*='index-module_price__']",
+		"div[class*='price-row'] p",
+		"p[class*='price']",
+	} {
+		selection := doc.Find(selector).First()
+		if selection.Length() == 0 {
+			continue
+		}
+		// Price badges such as "Venduto" are not part of the price itself.
+		clone := selection.Clone()
+		clone.Find("[class*='badge']").Remove()
+		if price := cleanText(clone.Text()); price != "" {
+			return price
+		}
+	}
+	return ""
+}
+
 func parseSpecifications(doc *goquery.Document) []listingSpec {
 	specs := make([]listingSpec, 0)
 	seen := make(map[string]struct{})
-	doc.Find("dl[class*='specs'] dt").Each(func(_ int, selection *goquery.Selection) {
-		label := cleanText(selection.Text())
-		value := cleanText(selection.Parent().Find("dd").First().Text())
+	addSpec := func(label, value string) {
+		label = cleanText(label)
+		value = cleanText(value)
 		if label == "" || value == "" {
 			return
 		}
@@ -278,6 +292,18 @@ func parseSpecifications(doc *goquery.Document) []listingSpec {
 		}
 		seen[label] = struct{}{}
 		specs = append(specs, listingSpec{Label: label, Value: value})
+	}
+
+	doc.Find("dl[class*='specs'] dt").Each(func(_ int, selection *goquery.Selection) {
+		addSpec(selection.Text(), selection.Parent().Find("dd").First().Text())
+	})
+	// Non-vehicle categories use a generic feature list instead of the
+	// vehicle-oriented dl/dt/dd markup.
+	doc.Find("ul[data-testid='ad-feature-list'] li").Each(func(_ int, selection *goquery.Selection) {
+		addSpec(
+			selection.Find("[class*='label']").First().Text(),
+			selection.Find("[class*='value']").First().Text(),
+		)
 	})
 	return specs
 }
@@ -299,6 +325,13 @@ func parseAuthor(doc *goquery.Document, baseURL string) (string, string) {
 		if name != "" {
 			authorURL, _ = selection.Closest("a").Attr("href")
 		}
+	}
+	if name == "" {
+		// Private sellers use a profile link inside a name heading rather
+		// than the shop-link markup used by dealers.
+		selection := doc.Find("h6[class*='name'] a[href*='/utente/']").First()
+		name = cleanText(selection.Text())
+		authorURL, _ = selection.Attr("href")
 	}
 	return name, resolveURL(baseURL, authorURL)
 }
@@ -323,7 +356,10 @@ func formatOfferPrice(offer *listingOffer) string {
 
 func isUnavailableOffer(availability string) bool {
 	availability = strings.ToLower(strings.TrimSpace(availability))
-	for _, status := range []string{"outofstock", "soldout", "discontinued", "inactive", "removed"} {
+	// Sold/out-of-stock listings remain downloadable. Only explicit
+	// removed or inactive offers are rejected here; HTTP and URL guards
+	// continue to handle deleted listings and redirects.
+	for _, status := range []string{"discontinued", "inactive", "removed"} {
 		if strings.Contains(availability, status) {
 			return true
 		}
