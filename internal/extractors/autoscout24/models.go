@@ -10,6 +10,7 @@ type nextData struct {
 
 type listingDetails struct {
 	ID                         string           `json:"id"`
+	Status                     string           `json:"status"`
 	Title                      string           `json:"title"`
 	Description                string           `json:"description"`
 	Images                     []string         `json:"images"`

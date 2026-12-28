@@ -16,6 +16,7 @@ import (
 	"github.com/govdbot/govd/internal/logger"
 	"github.com/govdbot/govd/internal/models"
 	"github.com/govdbot/govd/internal/networking"
+	"github.com/govdbot/govd/internal/util"
 )
 
 var headers = map[string]string{
@@ -59,8 +60,16 @@ func GetMedia(ctx *models.ExtractorContext) (*models.Media, error) {
 	defer resp.Body.Close()
 
 	logger.WriteFile("autoscout24_listing", resp)
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
+		return nil, util.ErrUnavailable
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get listing: %s", resp.Status)
+	}
+	// AutoScout24 redirects removed listings to model search pages. Never
+	// extract those results as though they were the requested vehicle.
+	if !isExpectedListingResponse(resp, ctx.ContentID) {
+		return nil, util.ErrUnavailable
 	}
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -70,7 +79,21 @@ func GetMedia(ctx *models.ExtractorContext) (*models.Media, error) {
 	if err != nil {
 		return nil, err
 	}
+	if !strings.EqualFold(details.ID, ctx.ContentID) {
+		return nil, util.ErrUnavailable
+	}
+	if details.Status != "" && !strings.EqualFold(details.Status, "Active") {
+		return nil, util.ErrUnavailable
+	}
 	return buildMedia(ctx, details)
+}
+
+func isExpectedListingResponse(resp *http.Response, contentID string) bool {
+	if resp.Request == nil || resp.Request.URL == nil {
+		return true
+	}
+	path := strings.ToLower(resp.Request.URL.Path)
+	return strings.Contains(path, "/annunci/") && strings.Contains(path, strings.ToLower(contentID))
 }
 
 func parseListingDetails(body []byte) (*listingDetails, error) {
