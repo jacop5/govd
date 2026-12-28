@@ -8,6 +8,7 @@ import (
 	"github.com/govdbot/govd/internal/extractors/pinterest"
 	"github.com/govdbot/govd/internal/extractors/reddit"
 	"github.com/govdbot/govd/internal/extractors/soundcloud"
+	"github.com/govdbot/govd/internal/extractors/subito"
 	"github.com/govdbot/govd/internal/extractors/threads"
 	"github.com/govdbot/govd/internal/extractors/tiktok"
 	"github.com/govdbot/govd/internal/extractors/twitter"
@@ -23,6 +24,7 @@ var Extractors = []*models.Extractor{
 	tiktok.VMExtractor,
 	soundcloud.Extractor,
 	soundcloud.ShortExtractor,
+	subito.Extractor,
 	twitter.Extractor,
 	twitter.ShortExtractor,
 	instagram.Extractor,

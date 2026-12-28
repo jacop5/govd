@@ -50,6 +50,7 @@ these are the extraction paths verified in this fork, rather than merely hoped f
 | twitter/x | logged-out extraction through fxtwitter | optional official API cookies take precedence when configured |
 | threads | photos, videos, carousels, `.com`/`.net` posts and `/t/` short links | no account required |
 | autoscout24 | public `/annunci/` listing photos and metadata | modern UUID, active listings only; no account required |
+| subito | public listing photos, specs, seller and description | numeric `.htm` listing URLs; no account required |
 
 other extractors remain available; this table is a tested list, not an invitation to assume every website on earth is fixed forever.
 
