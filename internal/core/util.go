@@ -110,8 +110,7 @@ func formatCaption(media *models.Media, isEnabled bool) string {
 
 func formatCaptionHeader(media *models.Media) string {
 	var header strings.Builder
-	header.WriteString("Posted ")
-	header.WriteString(formatCaptionLink(media.ContentURL, "post"))
+	header.WriteString(formatCaptionLink(media.ContentURL, "Posted"))
 	if media.AuthorName != "" {
 		header.WriteString(" by ")
 		header.WriteString(formatCaptionLink(media.AuthorURL, media.AuthorName))
