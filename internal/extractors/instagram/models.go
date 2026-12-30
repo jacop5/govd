@@ -18,6 +18,13 @@ type PolarisMedia struct {
 	GatingRuling *PolarisGatingRuling `json:"gating_ruling"`
 }
 
+// PolarisShortcodeWebInfo is the authenticated/public-page shape used by
+// xdt_api__v1__media__shortcode__web_info. Its items use the same media fields
+// as PolarisMediaInfo, but are not wrapped in if_not_gated_logged_out.
+type PolarisShortcodeWebInfo struct {
+	Items []*PolarisMediaInfo `json:"items"`
+}
+
 type PolarisGatingRuling struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`

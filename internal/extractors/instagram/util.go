@@ -191,9 +191,10 @@ func hasGQLMediaURL(urls []string) bool {
 	return false
 }
 
-// ParsePolarisPage finds the Polaris media object in Instagram's public
-// page JSON scripts. The object is nested in the page's server-js payload,
-// so traverse the decoded value instead of relying on a fixed array path.
+// ParsePolarisPage finds media in Instagram's public-page JSON scripts.
+// Depending on the page/auth shape, the object is wrapped in either
+// xig_polaris_media or xdt_api__v1__media__shortcode__web_info. Traverse the
+// decoded value instead of relying on a fixed array path.
 func ParsePolarisPage(body []byte) (*PolarisMedia, error) {
 	matches := polarisPageScriptPattern.FindAllSubmatch(body, -1)
 	for _, match := range matches {
@@ -204,19 +205,41 @@ func ParsePolarisPage(body []byte) (*PolarisMedia, error) {
 		if err := sonic.ConfigFastest.Unmarshal(match[1], &data); err != nil {
 			continue
 		}
-		rawMedia := util.TraverseJSON(data, "xig_polaris_media")
-		if rawMedia == nil {
+		if rawMedia := util.TraverseJSON(data, "xig_polaris_media"); rawMedia != nil {
+			encoded, err := sonic.ConfigFastest.Marshal(rawMedia)
+			if err != nil {
+				return nil, fmt.Errorf("failed to encode polaris media: %w", err)
+			}
+			var media PolarisMedia
+			if err := sonic.ConfigFastest.Unmarshal(encoded, &media); err != nil {
+				return nil, fmt.Errorf("failed to decode polaris media: %w", err)
+			}
+			return &media, nil
+		}
+
+		rawWebInfo := util.TraverseJSON(data, "xdt_api__v1__media__shortcode__web_info")
+		if rawWebInfo == nil {
 			continue
 		}
-		encoded, err := sonic.ConfigFastest.Marshal(rawMedia)
+		encoded, err := sonic.ConfigFastest.Marshal(rawWebInfo)
 		if err != nil {
-			return nil, fmt.Errorf("failed to encode polaris media: %w", err)
+			return nil, fmt.Errorf("failed to encode polaris shortcode web info: %w", err)
 		}
-		var media PolarisMedia
-		if err := sonic.ConfigFastest.Unmarshal(encoded, &media); err != nil {
-			return nil, fmt.Errorf("failed to decode polaris media: %w", err)
+		var webInfo PolarisShortcodeWebInfo
+		if err := sonic.ConfigFastest.Unmarshal(encoded, &webInfo); err != nil {
+			return nil, fmt.Errorf("failed to decode polaris shortcode web info: %w", err)
 		}
-		return &media, nil
+		for _, info := range webInfo.Items {
+			if info == nil || info.Code == "" {
+				continue
+			}
+			return &PolarisMedia{
+				Typename: info.Typename,
+				Pk:       info.Pk,
+				Code:     info.Code,
+				Info:     info,
+			}, nil
+		}
 	}
 	return nil, fmt.Errorf("polaris media not found")
 }
