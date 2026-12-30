@@ -29,6 +29,9 @@ func (c *EdgeProxyClient) Do(req *http.Request) (*http.Response, error) {
 	if c.ProxyURL == "" {
 		return nil, fmt.Errorf("proxy URL is not set")
 	}
+	if hasCookieHeaders(req) {
+		return nil, fmt.Errorf("refusing to forward cookies through edge proxy")
+	}
 
 	logger.L.Debug("routing request via edge proxy")
 
@@ -43,6 +46,9 @@ func (c *EdgeProxyClient) Do(req *http.Request) (*http.Response, error) {
 
 	var headers = make(map[string]string)
 	for key, values := range req.Header {
+		if isCookieHeader(key) {
+			continue
+		}
 		if len(values) > 0 {
 			headers[key] = values[0]
 		}
@@ -53,7 +59,6 @@ func (c *EdgeProxyClient) Do(req *http.Request) (*http.Response, error) {
 		&RequestParams{
 			Body:    bytes.NewBuffer(body),
 			Headers: headers,
-			Cookies: req.Cookies(),
 		},
 	)
 	if err != nil {

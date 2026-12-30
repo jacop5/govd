@@ -46,10 +46,46 @@ func withSessionCookie(params *networking.RequestParams) *networking.RequestPara
 		return params
 	}
 	params.Cookies = append(params.Cookies, &http.Cookie{
-		Name:  "sessionid",
-		Value: sessionID,
+		Name:   "sessionid",
+		Value:  sessionID,
+		Domain: ".tiktok.com",
+		Path:   "/",
+		Secure: true,
 	})
 	return params
+}
+
+// scopeResponseCookies binds cookies set by TikTok to the response's known
+// origin before they are reused for media downloads. This is different from
+// accepting an arbitrary empty-domain cookie: here the originating host and
+// default path are known from the response request.
+func scopeResponseCookies(resp *http.Response) []*http.Cookie {
+	if resp == nil || resp.Request == nil || resp.Request.URL == nil {
+		return nil
+	}
+	host := resp.Request.URL.Hostname()
+	if host == "" {
+		return nil
+	}
+	path := resp.Request.URL.Path
+	if path == "" || path[0] != '/' {
+		path = "/"
+	} else if slash := strings.LastIndex(path, "/"); slash > 0 {
+		path = path[:slash]
+	} else {
+		path = "/"
+	}
+
+	cookies := resp.Cookies()
+	for _, cookie := range cookies {
+		if strings.TrimSpace(cookie.Domain) == "" {
+			cookie.Domain = host
+		}
+		if cookie.Path == "" {
+			cookie.Path = path
+		}
+	}
+	return cookies
 }
 
 func parseUnixTimestamp(value any) int64 {
@@ -96,7 +132,7 @@ func GetVideoWeb(ctx *models.ExtractorContext) (*WebItemStruct, []*http.Cookie, 
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to parse universal data: %w", err)
 	}
-	return itemStruct, resp.Cookies(), nil
+	return itemStruct, scopeResponseCookies(resp), nil
 }
 
 func ParseUniversalData(body []byte) (*WebItemStruct, error) {

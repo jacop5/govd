@@ -36,25 +36,25 @@ func (client *HTTPClient) FetchWithContext(
 	if err != nil {
 		return nil, err
 	}
-	// set client scoped headers and cookies
-	// then override with request specific ones
+	// Set client scoped headers, then override with request specific ones.
+	// Cookies are added only after all headers are present so a raw Cookie
+	// header cannot bypass domain, path, Secure, or expiration matching.
 	for k, v := range client.Headers {
 		req.Header.Set(k, v)
-	}
-	for _, cookie := range client.Cookies {
-		req.AddCookie(cookie)
 	}
 	for k, v := range params.Headers {
 		req.Header.Set(k, v)
 	}
-	for _, cookie := range params.Cookies {
-		req.AddCookie(cookie)
-	}
+	cookies := make([]*http.Cookie, 0, len(client.Cookies)+len(params.Cookies))
+	cookies = append(cookies, client.Cookies...)
+	cookies = append(cookies, params.Cookies...)
+	clearCookieHeaders(req)
+	addScopedCookies(req, cookies)
 	if req.Header.Get("User-Agent") == "" {
 		req.Header.Set("User-Agent", generateChromeUA())
 	}
 
-	resp, err := client.Client.Do(req)
+	resp, err := client.doWithScopedCookies(req, cookies)
 	if err != nil {
 		return nil, err
 	}
